@@ -24,6 +24,7 @@ EMAIL = "inquiries@lockinindex.com"
 PUBLISHER = "JRin Media"
 EDITOR = "Jake R"
 HANDLE = "@thejakebuzz"
+EDITOR_CREDS = "PMP, USAF veteran"
 
 BUILDERS = json.loads((DATA / "builders.json").read_text(encoding="utf-8"))
 AFFILIATES = json.loads((DATA / "affiliates.json").read_text(encoding="utf-8"))
@@ -136,43 +137,57 @@ def grade_for(score):
     return "F"
 
 
-def gclass(grade):
+def tone(grade):
+    """Emerald for A+/A (open), amber for B+/B/C (caution), crimson for D/F (trapped)."""
     g = grade.upper()
     if g.startswith("A"):
-        return "g-a"
-    if g.startswith("B"):
-        return "g-b"
-    if g == "C":
-        return "g-c"
-    if g == "D":
-        return "g-d"
-    return "g-f"
+        return "ok"
+    if g.startswith("B") or g == "C":
+        return "warn"
+    return "bad"
 
 
-def ratio_class(score, mx):
+def gclass(grade):
+    return "t-" + tone(grade)
+
+
+def ratio_tone(score, mx):
     r = score / mx if mx else 0
     if r >= 0.85:
-        return "g-a"
-    if r >= 0.66:
-        return "g-b"
+        return "ok"
     if r >= 0.5:
-        return "g-c"
-    if r >= 0.3:
-        return "g-d"
-    return "g-f"
+        return "warn"
+    return "bad"
+
+
+def diff_tone(d):
+    if d in ("Trivial", "Easy"):
+        return "ok"
+    if d == "Moderate":
+        return "warn"
+    return "bad"
 
 
 def is_shutdown(b):
     return b["category"] == "Shutdown Watch"
 
 
-def status_badge(b):
-    cls = "st-alert" if is_shutdown(b) else "st-ok"
-    return f'<span class="status {cls}">{esc(b["status"])}</span>'
+def is_closed(b):
+    return bool(b["shutdown_date"]) and days_until(b["shutdown_date"]) < 0
+
+
+def status_badge(b, always=False):
+    if is_shutdown(b):
+        label = "Shut Down" if is_closed(b) else "Shutdown Watch"
+        return f'<span class="badge badge-bad"><i class="pulse" aria-hidden="true"></i>{esc(label)}</span>'
+    if always:
+        return f'<span class="badge badge-ok"><i class="dot" aria-hidden="true"></i>{esc(b["status"].title())}</span>'
+    return ""
 
 
 def grade_badge(grade, extra=""):
-    return f'<span class="grade {gclass(grade)} {extra}">{esc(grade)}</span>'
+    cls = f"grade {gclass(grade)}" + (f" {extra}" if extra else "")
+    return f'<span class="{cls}">{esc(grade)}</span>'
 
 
 def jsonld(obj):
@@ -192,11 +207,11 @@ def ext(url, text, cls=""):
     return f'<a{c} href="{esc(url)}" target="_blank" rel="noopener">{esc(text)}</a>'
 
 
-def meter(score, mx, cls=None):
+def meter(score, mx, t=None):
     pct = round(100 * score / mx) if mx else 0
-    cls = cls or ratio_class(score, mx)
+    t = t or ratio_tone(score, mx)
     return (f'<span class="meter" role="img" aria-label="{score} of {mx}">'
-            f'<i class="{cls}" style="width:{pct}%"></i></span>')
+            f'<i class="m-{t}" style="width:{pct}%"></i></span>')
 
 
 def countdown(iso):
@@ -238,7 +253,205 @@ def crumbs(items):
             parts.append(f'<span aria-current="page">{esc(n)}</span>')
         else:
             parts.append(f'<a href="{p}">{esc(n)}</a>')
-    return '<nav class="crumbs" aria-label="Breadcrumb">' + '<span class="sep">/</span>'.join(parts) + "</nav>"
+    return '<nav class="crumbs" aria-label="Breadcrumb">' + '<span class="sep" aria-hidden="true">/</span>'.join(parts) + "</nav>"
+
+
+# ----------------------------------------------------------------- groups, monograms, svg
+
+GROUPS = [("all", "All"), ("shutdown", "Shutdown Watch"), ("ai", "AI Builders"), ("nocode", "No-Code"),
+          ("web", "Website & Commerce"), ("open", "Open Benchmarks")]
+GROUP_OF = {"Shutdown Watch": "shutdown", "AI Builder": "ai", "No-Code Builder": "nocode",
+            "Website Builder": "web", "Commerce Builder": "web", "Open Benchmark": "open"}
+GROUP_RANK = {"shutdown": 0, "ai": 1, "nocode": 2, "web": 3, "open": 4}
+
+RUBRIC_SHORT = {"code_export": "Code", "database_export": "DB", "auth_portability": "Auth",
+                "domain_dns": "DNS", "self_hosting": "Self-Host", "cancellation_window": "Cancel"}
+
+MONOGRAMS = {
+    "cloudflare-pages-github": "CF", "wordpress-org": "WP", "cursor": "Cu", "windsurf": "Ws",
+    "v0-vercel": "v0", "bolt-new": "Bo", "lovable": "Lv", "tempo": "Te", "orchids": "Or",
+    "flutterflow": "FF", "replit": "Rp", "emergent": "Em", "base44": "B4", "webflow": "Wf",
+    "shopify": "Sh", "carrd": "Ca", "softr": "So", "framer": "Fr", "squarespace": "Sq",
+    "glide": "Gl", "wix": "Wx", "bubble": "Bu", "anything": "An", "rocket-new": "Rk", "mocha": "Mo",
+}
+# Geometric palette for platform marks (identity only, not brand art). Each pair is base + deep shade.
+MARK_PALETTE = [
+    ("#2563EB", "#1E3A8A"), ("#0F766E", "#134E4A"), ("#7C3AED", "#4C1D95"), ("#B45309", "#78350F"),
+    ("#0369A1", "#0C4A6E"), ("#BE185D", "#831843"), ("#15803D", "#14532D"), ("#4338CA", "#312E81"),
+    ("#C2410C", "#7C2D12"), ("#334155", "#0F172A"), ("#0E7490", "#164E63"), ("#9333EA", "#581C87"),
+    ("#A16207", "#713F12"),
+]
+
+
+def monogram(b):
+    return MONOGRAMS.get(b["slug"]) or (short_name(b)[:2].title())
+
+
+def mark_colors(b):
+    order = sorted(BY_SLUG)
+    i = order.index(b["slug"])
+    return MARK_PALETTE[(i * 5) % len(MARK_PALETTE)], i
+
+
+def mark_svg(b, size=32):
+    (c1, c2), i = mark_colors(b)
+    txt = monogram(b)
+    # Two geometric variants so marks sharing a base color still read as distinct.
+    if i % 2:
+        deco = '<path d="M20 32h12V20z" fill="#fff" fill-opacity=".14"/>'
+    else:
+        deco = '<circle cx="28" cy="4" r="9" fill="#fff" fill-opacity=".12"/>'
+    return (f'<svg class="mark" width="{size}" height="{size}" viewBox="0 0 32 32" aria-hidden="true" focusable="false">'
+            f'<rect width="32" height="32" rx="8" fill="{c2}"/>'
+            f'<rect x="1" y="1" width="30" height="30" rx="7" fill="{c1}"/>{deco}'
+            f'<text x="16" y="20.5" text-anchor="middle" font-family="JetBrains Mono,ui-monospace,monospace" '
+            f'font-size="12" font-weight="600" fill="#fff">{esc(txt)}</text></svg>')
+
+
+def seg_bar(b, big=False):
+    segs = []
+    for key, label, mx, _ in RUBRIC:
+        r = b["rubric"][key]
+        segs.append(f'<i class="s-{ratio_tone(r["score"], r["max"])}" title="{esc(label)}: {r["score"]}/{r["max"]}"></i>')
+    desc = ", ".join(f'{RUBRIC_SHORT[k]} {b["rubric"][k]["score"]}/{b["rubric"][k]["max"]}' for k, *_ in RUBRIC)
+    cls = "segs segs-lg" if big else "segs"
+    return f'<span class="{cls}" role="img" aria-label="Rubric: {esc(desc)}">' + "".join(segs) + "</span>"
+
+
+def risk_order():
+    def key(b):
+        grp = GROUP_OF[b["category"]]
+        if grp == "shutdown":
+            closed = is_closed(b)
+            # Active shutdowns first, soonest deadline first; closed platforms after.
+            return (0, closed, b["shutdown_date"] if not closed else "", b["score"])
+        return (GROUP_RANK[grp], False, "", b["score"], b["name"].lower())
+    return sorted(BUILDERS, key=key)
+
+
+def tiers():
+    defs = [
+        ("open", "Open", "A+ / A", "#10B981", lambda b: not is_shutdown(b) and b["grade"] in ("A+", "A")),
+        ("portable", "Portable", "B+ / B", "#FBBF24", lambda b: not is_shutdown(b) and b["grade"] in ("B+", "B")),
+        ("conditional", "Conditional", "C", "#F97316", lambda b: not is_shutdown(b) and b["grade"] == "C"),
+        ("locked", "High Lock-In", "D / F", "#EF4444", lambda b: not is_shutdown(b) and b["grade"] in ("D", "F")),
+        ("shutdown", "Shutting Down", "Watch", "#DC2626", is_shutdown),
+    ]
+    out = []
+    for key, name, grades, color, fn in defs:
+        members = sorted([b for b in BUILDERS if fn(b)], key=lambda b: -b["score"])
+        out.append({"key": key, "name": name, "grades": grades, "color": color, "members": members})
+    assert sum(len(t["members"]) for t in out) == len(BUILDERS)
+    return out
+
+
+def spectrum_svg():
+    """Lock-In Spectrum: 100% stacked distribution bar plus one telemetry row per tier."""
+    T = tiers()
+    n = len(BUILDERS)
+    W, top, rowh, lab_w, chip, gap = 420, 34, 48, 136, 28, 4
+    H = top + rowh * len(T) + 4
+    parts = [f'<svg class="spectrum" viewBox="0 0 {W} {H}" width="100%" role="img" '
+             f'aria-labelledby="spec-t spec-d" preserveAspectRatio="xMidYMid meet">',
+             '<title id="spec-t">Lock-In Spectrum: ownership distribution of all graded builders</title>',
+             '<desc id="spec-d">' + esc("; ".join(f'{t["name"]} ({t["grades"]}): {len(t["members"])}' for t in T)) + '</desc>',
+             '<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+             '<rect width="6" height="6" fill="#DC2626"/><rect width="2.5" height="6" fill="#7F1D1D"/></pattern></defs>']
+    # stacked bar
+    x, usable = 0.0, W - 2 * (len(T) - 1)
+    for i, t in enumerate(T):
+        w = usable * len(t["members"]) / n
+        fill = "url(#hatch)" if t["key"] == "shutdown" else t["color"]
+        parts.append(f'<rect x="{x:.1f}" y="4" width="{w:.1f}" height="14" rx="3" fill="{fill}">'
+                     f'<title>{esc(t["name"])}: {len(t["members"])} of {n}</title></rect>')
+        x += w + 2
+    # rows
+    for i, t in enumerate(T):
+        y = top + i * rowh
+        cnt = len(t["members"])
+        lo = min(b["score"] for b in t["members"])
+        hi = max(b["score"] for b in t["members"])
+        rng = f"{lo}" if lo == hi else f"{lo}-{hi}"
+        parts.append(f'<line x1="0" y1="{y}" x2="{W}" y2="{y}" stroke="#fff" stroke-opacity=".08"/>')
+        parts.append(f'<rect x="0" y="{y + 13}" width="3" height="22" rx="1.5" fill="{t["color"]}"/>')
+        parts.append(f'<text x="11" y="{y + 22}" class="sv-name">{esc(t["name"])}</text>')
+        parts.append(f'<text x="11" y="{y + 37}" class="sv-sub">{esc(t["grades"])} &#183; {rng}</text>')
+        for j, b in enumerate(t["members"]):
+            cx = lab_w + j * (chip + gap)
+            cy = y + 10
+            parts.append(f'<a href="/builders/{b["slug"]}/" class="sv-chip">'
+                         f'<title>{esc(b["name"])}: {esc(b["grade"])}, {b["score"]}/100</title>'
+                         f'<rect x="{cx}" y="{cy}" width="{chip}" height="{chip}" rx="6" fill="{t["color"]}" fill-opacity=".16" '
+                         f'stroke="{t["color"]}" stroke-opacity=".55"/>'
+                         f'<text x="{cx + chip / 2}" y="{cy + 18.5}" text-anchor="middle" class="sv-mono">{esc(monogram(b))}</text></a>')
+        parts.append(f'<text x="{W}" y="{y + 31}" text-anchor="end" class="sv-count">{cnt}</text>')
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+DIAGRAM_STAGES = [
+    ("#DC2626", "01 / LOCKED BUILDER", "Vendor-held runtime", ["Proprietary Runtime", "Trapped Auth & DB", "Host-Tied DNS"], "x"),
+    ("#2563EB", "02 / CARVE-OUT AUDIT", "Separation plan", ["IP & Contract Review", "Data/Auth Separation", "Cutover SLA Plan"], "dot"),
+    ("#059669", "03 / OWNED STACK", "You hold the keys", ["GitHub Source Repo", "Postgres / Supabase", "Cloudflare Pages & Workers"], "check"),
+]
+
+
+def _glyph(kind, x, y, color):
+    if kind == "x":
+        return (f'<circle cx="{x}" cy="{y}" r="8" fill="{color}" fill-opacity=".1"/>'
+                f'<path d="M{x - 3} {y - 3}l6 6M{x + 3} {y - 3}l-6 6" stroke="{color}" stroke-width="1.8" stroke-linecap="round"/>')
+    if kind == "check":
+        return (f'<circle cx="{x}" cy="{y}" r="8" fill="{color}" fill-opacity=".1"/>'
+                f'<path d="M{x - 3.5} {y}l2.4 2.6 4.6-5" fill="none" stroke="{color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>')
+    return (f'<circle cx="{x}" cy="{y}" r="8" fill="{color}" fill-opacity=".1"/>'
+            f'<circle cx="{x}" cy="{y}" r="2.6" fill="{color}"/>')
+
+
+def _stage(x, y, w, h, stage, title_size=19):
+    color, label, title, items, kind = stage
+    out = [f'<g><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="14" fill="#fff" stroke="{color}" stroke-width="1.5"/>',
+           f'<rect x="{x + 18}" y="{y}" width="56" height="3" rx="1.5" fill="{color}"/>',
+           f'<text x="{x + 20}" y="{y + 32}" class="dg-lab" fill="{color}">{esc(label)}</text>',
+           f'<text x="{x + 20}" y="{y + 60}" class="dg-title" font-size="{title_size}">{esc(title)}</text>',
+           f'<line x1="{x + 20}" y1="{y + 78}" x2="{x + w - 20}" y2="{y + 78}" stroke="#0F172A" stroke-opacity=".08"/>']
+    for i, it in enumerate(items):
+        iy = y + 104 + i * 30
+        out.append(_glyph(kind, x + 30, iy - 5, color))
+        out.append(f'<text x="{x + 48}" y="{iy}" class="dg-item">{esc(it)}</text>')
+    out.append("</g>")
+    return "".join(out)
+
+
+def _arrow(x1, y1, x2, y2, label):
+    if y1 == y2:
+        head = f'M{x2 - 8} {y2 - 6}L{x2} {y2}L{x2 - 8} {y2 + 6}'
+        lx, ly, anchor = (x1 + x2) / 2, y1 - 12, "middle"
+    else:
+        head = f'M{x2 - 6} {y2 - 8}L{x2} {y2}L{x2 + 6} {y2 - 8}'
+        lx, ly, anchor = x1 + 14, (y1 + y2) / 2 + 4, "start"
+    return (f'<g><path d="M{x1} {y1}L{x2} {y2}" stroke="#94A3B8" stroke-width="1.5" stroke-dasharray="4 4"/>'
+            f'<path d="{head}" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
+            f'<text x="{lx}" y="{ly}" text-anchor="{anchor}" class="dg-arrow">{esc(label)}</text></g>')
+
+
+def exit_diagram():
+    """Reusable 3-stage IT carve-out diagram. Wide variant (920x260) plus a stacked variant for phones."""
+    wide = ['<svg class="diagram diagram-wide" viewBox="0 0 920 260" width="100%" role="img" '
+            'aria-label="Exit architecture: 01 locked builder, 02 carve-out audit, 03 owned stack">']
+    xs = [2, 330, 658]
+    for x, st in zip(xs, DIAGRAM_STAGES):
+        wide.append(_stage(x, 16, 260, 228, st))
+    wide.append(_arrow(268, 130, 324, 130, "audit"))
+    wide.append(_arrow(596, 130, 652, 130, "cutover"))
+    wide.append("</svg>")
+    tall = ['<svg class="diagram diagram-tall" viewBox="0 0 360 676" width="100%" role="img" '
+            'aria-label="Exit architecture: 01 locked builder, 02 carve-out audit, 03 owned stack">']
+    for i, st in enumerate(DIAGRAM_STAGES):
+        tall.append(_stage(2, 2 + i * 236, 356, 196, st, title_size=20))
+    tall.append(_arrow(180, 202, 180, 234, "audit"))
+    tall.append(_arrow(180, 438, 180, 470, "cutover"))
+    tall.append("</svg>")
+    return '<figure class="diagram-wrap">' + "".join(wide) + "".join(tall) + "</figure>"
 
 
 def builder_payload(b):
@@ -250,6 +463,7 @@ def builder_payload(b):
         "shutdown": b["shutdown_date"], "verdict": b["verdict"],
         "trapped": b["what_stays_trapped"], "steps": b["escape_steps"][:3],
         "guide": f"/escape/{b['slug']}/" if b["slug"] in GUIDES else None,
+        "mark": mark_svg(b, 40), "segs": seg_bar(b, big=True),
         "exit": {"name": dest["name"], "url": dest["url"], "grade": dest["grade"],
                  "tagline": dest["tagline"]},
     }
@@ -259,388 +473,608 @@ def builder_payload(b):
 
 CSS = r"""
 :root{
-  --paper:#F7F4EE;--card:#FFFFFF;--rule:#D8D2C6;--ink:#14171A;--slate:#525860;
-  --a-fg:#14532D;--a-bg:#DCFCE7;--b-fg:#115E59;--b-bg:#CCFBF1;--c-fg:#92400E;--c-bg:#FEF3C7;
-  --d-fg:#9A3412;--d-bg:#FFEDD5;--f-fg:#991B1B;--f-bg:#FEE2E2;
-  --serif:"Fraunces",Georgia,"Times New Roman",serif;
-  --sans:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --ob:#090D16;--ob2:#0F172A;--canvas:#F8FAFC;--card:#FFFFFF;
+  --ink:#0F172A;--ink2:#334155;--mute:#64748B;--faint:#94A3B8;
+  --line:rgba(15,23,42,.08);--line2:rgba(15,23,42,.14);--line-d:rgba(255,255,255,.10);
+  --ok:#059669;--ok-t:#ECFDF5;--ok-l:#10B981;
+  --warn:#D97706;--warn-t:#FFFBEB;--warn-l:#FBBF24;
+  --bad:#DC2626;--bad-t:#FEF2F2;--bad-l:#F87171;
+  --blue:#2563EB;--blue-h:#1D4ED8;--blue-t:#EFF6FF;
+  --sh1:0 1px 2px rgba(15,23,42,.04),0 1px 3px rgba(15,23,42,.05);
+  --sh2:0 1px 2px rgba(15,23,42,.04),0 4px 10px -2px rgba(15,23,42,.06),0 14px 32px -10px rgba(15,23,42,.10);
+  --sh3:0 2px 4px rgba(15,23,42,.04),0 10px 24px -6px rgba(15,23,42,.10),0 30px 60px -18px rgba(15,23,42,.18);
+  --r:12px;--r-sm:8px;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --disp:"Plus Jakarta Sans","Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
 *,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;scroll-padding-top:12px}
-body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
-a{color:var(--ink);text-decoration-thickness:1px;text-underline-offset:3px}
-a:hover{text-decoration-thickness:2px}
-:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.12;letter-spacing:-.01em;margin:0}
-h1{font-size:clamp(28px,4.2vw,46px)}
-h2{font-size:clamp(22px,2.6vw,30px)}
-h3{font-size:19px}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:76px}
+body{margin:0;background:var(--canvas);color:var(--ink);font:400 16px/1.55 var(--sans);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+a{color:var(--blue);text-decoration:none}
+a:hover{color:var(--blue-h);text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:4px}
+h1,h2,h3,h4{font-family:var(--disp);font-weight:700;line-height:1.15;letter-spacing:-.02em;margin:0;color:inherit}
+h1{font-size:clamp(30px,4.4vw,50px);font-weight:800;letter-spacing:-.03em;line-height:1.06}
+h2{font-size:clamp(21px,2.3vw,27px)}
+h3{font-size:17px;letter-spacing:-.01em}
 p{margin:0 0 12px}
 ul,ol{margin:0;padding:0}
-.wrap{max-width:1160px;margin:0 auto;padding:0 20px}
-.narrow{max-width:780px}
-.mono{font-family:var(--mono)}
-.muted{color:var(--slate)}
-.small{font-size:13px}
-.kicker{font:600 11.5px/1.4 var(--mono);letter-spacing:.09em;text-transform:uppercase;color:var(--slate);margin:0 0 8px}
-.crumbs{font:500 12.5px/1.4 var(--mono);color:var(--slate);padding:14px 0 0}
-.crumbs a{color:var(--slate)}
-.crumbs .sep{margin:0 8px;color:#A8A196}
-.crumbs [aria-current]{color:var(--ink)}
+figure{margin:0}
+svg{display:block}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+.narrow{max-width:820px}
+.mono,.num,.cd,time{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.tnum{font-variant-numeric:tabular-nums}
+.muted{color:var(--mute)}
+.small{font-size:13.5px}
 .skip{position:absolute;left:-9999px}
-.skip:focus{left:12px;top:8px;background:var(--card);padding:8px 12px;z-index:9}
+.skip:focus{left:12px;top:8px;background:#fff;color:var(--ink);padding:8px 12px;z-index:100;border-radius:8px}
+.eyebrow{display:inline-block;font:600 11.5px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 0 8px}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-/* ticker */
-.ticker{background:var(--ink);color:var(--paper);font:500 12.5px/1 var(--mono)}
-.ticker .wrap{max-width:1440px;display:flex;align-items:center;gap:14px;height:34px;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
-.ticker .wrap::-webkit-scrollbar{display:none}
-.ticker a{color:var(--paper);text-decoration:none}
-.ticker a:hover{text-decoration:underline}
-.ticker .flag{background:var(--f-bg);color:var(--f-fg);padding:4px 7px;font-weight:700;letter-spacing:.06em;font-size:11px}
-.ticker .item b{color:#FECACA;font-weight:700}
-.ticker .dot{color:#8A8F96}
-.ticker .go{margin-left:auto;text-decoration:underline!important;padding-left:8px}
+/* ---------- shutdown ticker */
+.ticker{background:var(--ob2);color:#CBD5E1;font:500 12.5px/1.35 var(--mono);border-bottom:1px solid var(--line-d);font-variant-numeric:tabular-nums}
+.ticker .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding-top:7px;padding-bottom:7px}
+.ticker .flag{display:inline-flex;align-items:center;gap:8px;color:#FCA5A5;font-weight:600;letter-spacing:.08em;font-size:11px;text-transform:uppercase}
+.ticker a{color:#E2E8F0;white-space:nowrap}
+.ticker a:hover{color:#fff;text-decoration:underline}
+.ticker a b{color:#FCA5A5;font-weight:600}
+.ticker a.closed b{color:#94A3B8}
+.ticker .all{margin-left:auto;color:#93C5FD}
+.pulse{position:relative;display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--bad);flex:none}
+.pulse::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--bad);opacity:0;animation:pulse 1.8s ease-out infinite}
+@keyframes pulse{0%{transform:scale(.6);opacity:.8}100%{transform:scale(1.5);opacity:0}}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
 
-/* masthead */
-.mast{background:var(--paper);border-bottom:1px solid var(--ink)}
-.mast .wrap{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:56px}
-.logo{font:700 23px/1 var(--serif);text-decoration:none;letter-spacing:-.02em;display:flex;align-items:baseline;gap:8px}
-.logo .tag{font:500 10.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--slate)}
-.nav{display:flex;gap:2px}
-.nav a{font:600 14px/1 var(--sans);text-decoration:none;padding:9px 11px;color:var(--slate)}
-.nav a:hover{color:var(--ink)}
-.nav a[aria-current="page"]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--ink)}
-.nav a.urgent{color:var(--f-fg)}
+/* ---------- header */
+.hdr{position:sticky;top:0;z-index:50;background:rgba(9,13,22,.92);-webkit-backdrop-filter:saturate(160%) blur(12px);backdrop-filter:saturate(160%) blur(12px);border-bottom:1px solid var(--line-d);color:#E2E8F0}
+.hdr-in{display:flex;align-items:center;gap:20px;height:60px}
+.brand{display:inline-flex;align-items:center;gap:10px;color:#fff;font:700 18px/1 var(--disp);letter-spacing:-.02em;flex:none;white-space:nowrap}
+.brand:hover{color:#fff;text-decoration:none}
+.brand .wm b{font-weight:800;color:#93C5FD}
+.nav{display:flex;align-items:center;gap:6px;margin-left:auto}
+.nav ul{display:flex;align-items:center;gap:2px;list-style:none}
+.nav ul a{display:block;color:#CBD5E1;font:500 14px/1 var(--sans);padding:9px 11px;border-radius:8px}
+.nav ul a:hover{color:#fff;background:rgba(255,255,255,.06);text-decoration:none}
+.nav ul a[aria-current="page"]{color:#fff;background:rgba(255,255,255,.08)}
+.nav-cta{margin-left:8px}
+.nav-toggle{display:none;margin-left:auto;width:42px;height:42px;border-radius:10px;border:1px solid var(--line-d);background:rgba(255,255,255,.04);color:#fff;cursor:pointer;align-items:center;justify-content:center;padding:0}
+.nav-toggle svg{width:20px;height:20px}
+.nav-toggle .i-x{display:none}
+.hdr.open .nav-toggle .i-x{display:block}
+.hdr.open .nav-toggle .i-m{display:none}
 
-/* hero */
-.hero{padding:22px 0 16px}
-.hero h1{max-width:20ch}
-.hero .dek{font-size:17px;color:var(--slate);max-width:62ch;margin:10px 0 0}
-.hero .dek b{color:var(--ink)}
-.paths{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ink);background:var(--card);margin-top:16px}
-.paths a{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;text-decoration:none}
-.paths a+a{border-left:1px solid var(--ink)}
-.paths a:hover{background:#FBFAF6}
-.paths .q{display:block;font:500 12px/1.3 var(--mono);color:var(--slate);text-transform:uppercase;letter-spacing:.05em}
-.paths .a{display:block;font:600 17px/1.3 var(--serif);margin-top:3px}
-.paths .arr{font:600 18px/1 var(--mono)}
-.paths a.pro{background:var(--ink);color:var(--paper)}
-.paths a.pro .q{color:#B8BCC2}
-.paths a.pro:hover{background:#262A2F}
+/* ---------- buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 14.5px/1.2 var(--sans);padding:11px 16px;border-radius:10px;border:1px solid transparent;cursor:pointer;text-decoration:none;white-space:nowrap;transition:background .15s,box-shadow .15s,border-color .15s,color .15s}
+.btn:hover{text-decoration:none}
+.btn-primary{background:var(--blue);color:#fff;box-shadow:0 1px 2px rgba(15,23,42,.2),inset 0 1px 0 rgba(255,255,255,.14)}
+.btn-primary:hover{background:var(--blue-h);color:#fff}
+.btn-glass{background:rgba(255,255,255,.04);color:#E2E8F0;border-color:rgba(255,255,255,.16)}
+.btn-glass:hover{background:rgba(255,255,255,.09);color:#fff;border-color:rgba(255,255,255,.26)}
+.btn-line{background:#fff;color:var(--ink);border-color:var(--line2);box-shadow:var(--sh1)}
+.btn-line:hover{border-color:rgba(15,23,42,.28);color:var(--ink)}
+.btn-dark{background:var(--ob2);color:#fff}
+.btn-dark:hover{background:#1E293B;color:#fff}
+.btn-sm{font-size:13px;padding:8px 12px;border-radius:8px}
+.btn-block{display:flex;width:100%}
+.btn .arr{font-family:var(--mono)}
+.btn-row{display:flex;flex-wrap:wrap;gap:10px}
 
-/* sections */
-section{padding:34px 0}
-.sec-head{display:flex;align-items:end;justify-content:space-between;gap:16px;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:16px}
-.sec-head p{margin:0}
-.rule-top{border-top:1px solid var(--rule)}
-.card{background:var(--card);border:1px solid var(--rule)}
+/* ---------- dark bands */
+.band{position:relative;overflow:hidden;background:radial-gradient(55% 70% at 88% 0%,rgba(37,99,235,.24),transparent 62%),radial-gradient(42% 60% at 0% 100%,rgba(5,150,105,.14),transparent 62%),var(--ob);color:#E2E8F0}
+.band::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse 80% 90% at 60% 0%,#000 25%,transparent 78%);mask-image:radial-gradient(ellipse 80% 90% at 60% 0%,#000 25%,transparent 78%);pointer-events:none}
+.band>.wrap{position:relative;z-index:1}
+.band h1{color:#fff}
+.band .eyebrow{color:#94A3B8}
+.band a:not(.btn){color:#93C5FD}
+.crumbs{font:500 12.5px/1.4 var(--mono);color:#94A3B8;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:4px 0}
+.crumbs a{color:#94A3B8!important}
+.crumbs a:hover{color:#fff!important}
+.crumbs .sep{margin:0 8px;color:#475569}
+.crumbs [aria-current]{color:#E2E8F0}
 
-/* badges */
-.grade{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:28px;padding:0 7px;font:700 15px/1 var(--mono);border:1px solid currentColor}
-.g-a{color:var(--a-fg);background:var(--a-bg)}
-.g-b{color:var(--b-fg);background:var(--b-bg)}
-.g-c{color:var(--c-fg);background:var(--c-bg)}
-.g-d{color:var(--d-fg);background:var(--d-bg)}
-.g-f{color:var(--f-fg);background:var(--f-bg)}
-.status{display:inline-block;font:600 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:5px 7px;border:1px solid var(--rule);color:var(--slate);background:var(--card)}
-.status.st-alert{color:var(--f-fg);background:var(--f-bg);border-color:var(--f-fg)}
-.meter{display:inline-block;position:relative;height:8px;background:#ECE7DD;width:100%;vertical-align:middle}
-.meter i{position:absolute;left:0;top:0;bottom:0;border-right:1px solid currentColor}
-.meter i.g-a{background:var(--a-fg)}.meter i.g-b{background:var(--b-fg)}.meter i.g-c{background:#B45309}.meter i.g-d{background:var(--d-fg)}.meter i.g-f{background:var(--f-fg)}
+/* ---------- home hero */
+.hero{padding-top:52px;padding-bottom:56px}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:48px;align-items:start}
+.pillbadge{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font:500 11.5px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#BFDBFE;background:rgba(37,99,235,.12);border:1px solid rgba(96,165,250,.28);border-radius:999px;padding:6px 12px;margin-bottom:20px}
+.pillbadge .bar{width:1px;height:12px;background:rgba(147,197,253,.4)}
+.hero h1{max-width:17ch}
+.hero .lead{font-size:18px;line-height:1.6;color:#CBD5E1;max-width:56ch;margin:18px 0 26px}
+.hero .lead b{color:#fff;font-weight:600}
+.stats3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:30px;border:1px solid var(--line-d);border-radius:var(--r);background:rgba(255,255,255,.025)}
+.stats3 div{padding:14px 16px}
+.stats3 div+div{border-left:1px solid var(--line-d)}
+.stats3 b{display:block;font:600 26px/1.1 var(--mono);color:#fff;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.stats3 b.red{color:#FCA5A5}
+.stats3 span{display:block;font-size:12.5px;line-height:1.35;color:#94A3B8;margin-top:4px}
+.glass{background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));border:1px solid var(--line-d);border-radius:16px;box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 30px 60px -30px rgba(0,0,0,.6)}
+.chart-card{padding:18px 18px 14px}
+.chart-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px}
+.chart-head h2{font-size:15px;color:#fff;letter-spacing:-.01em}
+.chart-head span{font:500 11.5px/1.3 var(--mono);color:#94A3B8}
+.spectrum{width:100%;height:auto;overflow:visible}
+.spectrum .sv-name{font:600 15px var(--disp);fill:#F1F5F9}
+.spectrum .sv-sub{font:500 11.5px var(--mono);fill:#94A3B8}
+.spectrum .sv-mono{font:600 11px var(--mono);fill:#F8FAFC}
+.spectrum .sv-count{font:600 20px var(--mono);fill:#fff;font-variant-numeric:tabular-nums}
+.spectrum .sv-chip rect{transition:fill-opacity .15s}
+.spectrum .sv-chip:hover rect,.spectrum .sv-chip:focus rect{fill-opacity:.4}
+.watch{margin-top:14px;display:grid;gap:8px}
+.watch a{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 14px;color:#E2E8F0;border-radius:12px}
+.watch a:hover{text-decoration:none;border-color:rgba(248,113,113,.4)}
+.watch .t b{display:block;color:#fff;font:600 14.5px/1.25 var(--disp)}
+.watch .t span{display:block;font:500 12px/1.35 var(--mono);color:#94A3B8;margin-top:2px}
+.cdpill{display:inline-flex;align-items:center;gap:7px;font:600 12px/1 var(--mono);font-variant-numeric:tabular-nums;color:#FECACA;background:rgba(220,38,38,.16);border:1px solid rgba(248,113,113,.35);border-radius:999px;padding:6px 10px;white-space:nowrap}
+.cdpill.closed{color:#CBD5E1;background:rgba(148,163,184,.12);border-color:rgba(148,163,184,.28)}
+.wcard .cdpill.closed{color:#475569;background:#F1F5F9;border-color:rgba(15,23,42,.14)}
+.cdpill.light{color:var(--bad);background:var(--bad-t);border-color:rgba(220,38,38,.25)}
 
-/* scoreboard */
-.sb{padding-top:6px}
-.sb-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
-.sb-head h2{font-size:clamp(20px,2.3vw,26px)}
-.sb-tools{display:flex;gap:8px;margin-bottom:8px}
-.sb-tools input,.sb-tools select,.field input,.field select,.field textarea,.triage select{font:500 15px/1.2 var(--sans);color:var(--ink);background:var(--card);border:1px solid var(--ink);border-radius:0;padding:10px 12px;min-height:42px;width:100%}
-.sb-tools input{flex:1}
-.sb-tools select{width:auto;max-width:46%;font-size:14px}
-.pills{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px;scrollbar-width:thin}
-.pill{flex:none;font:600 13px/1 var(--sans);padding:8px 11px;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer;border-radius:0}
-.pill .n{font:500 11px/1 var(--mono);color:var(--slate);margin-left:4px}
-.pill[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.pill[aria-pressed="true"] .n{color:#B8BCC2}
-.pill.alert{border-color:var(--f-fg);color:var(--f-fg)}
-.pill.alert[aria-pressed="true"]{background:var(--f-fg);color:#fff}
-.sb-cols,.sb-btn{display:grid;grid-template-columns:34px minmax(0,1fr) 52px 170px 96px 128px;align-items:center;gap:12px}
-.sb-cols{font:600 10.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--slate);padding:0 12px 6px;border-bottom:1px solid var(--ink)}
-.sb-cols span:last-child{text-align:right;padding-right:110px}
-.sb-list{list-style:none;background:var(--card);border:1px solid var(--rule);border-top:0}
-.sb-row{border-top:1px solid var(--rule);position:relative}
+/* ---------- page hero (interior) */
+.phero{padding-top:34px;padding-bottom:36px}
+.phero h1{font-size:clamp(28px,3.6vw,42px);max-width:24ch}
+.phero .lead{font-size:17px;line-height:1.6;color:#CBD5E1;max-width:64ch;margin:14px 0 0}
+.phero .btn-row{margin-top:22px}
+.telemetry{display:flex;flex-wrap:wrap;margin-top:24px;border:1px solid var(--line-d);border-radius:var(--r);background:rgba(255,255,255,.025)}
+.telemetry div{flex:1 1 150px;padding:12px 16px;border-right:1px solid var(--line-d)}
+.telemetry div:last-child{border-right:0}
+.telemetry .k{display:block;font:500 11px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#94A3B8}
+.telemetry .v{display:block;font:600 22px/1.25 var(--mono);color:#fff;font-variant-numeric:tabular-nums;margin-top:4px}
+.telemetry .v.red{color:#FCA5A5}
+.telemetry .v.sm{font-size:16px;line-height:1.5}
+
+/* ---------- sections & cards */
+.sec{padding:52px 0}
+.sec.tight{padding:36px 0}
+.sec+.sec{padding-top:0}
+.sec-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 20px;margin-bottom:18px}
+.sec-head p{margin:0;color:var(--mute);font-size:14.5px;max-width:62ch}
+.sec-head .eyebrow{margin-bottom:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh2)}
+.card-pad{padding:22px}
+.cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.cards2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start;padding-top:32px;padding-bottom:56px}
+.layout>div>.card+.card,.layout aside>.card+.card{margin-top:18px}
+.layout aside{position:sticky;top:80px}
+.card h2{font-size:20px}
+.card-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px;margin-bottom:14px}
+.card-h p{margin:0;color:var(--mute);font-size:13px}
+
+/* ---------- badges */
+.grade{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:26px;padding:0 8px;border-radius:7px;font:700 13.5px/1 var(--mono);letter-spacing:-.01em;border:1px solid}
+.t-ok{color:#047857;background:var(--ok-t);border-color:rgba(5,150,105,.28)}
+.t-warn{color:#B45309;background:var(--warn-t);border-color:rgba(217,119,6,.30)}
+.t-bad{color:#B91C1C;background:var(--bad-t);border-color:rgba(220,38,38,.28)}
+.grade-lg{min-width:64px;height:52px;font-size:28px;border-radius:12px}
+.badge{display:inline-flex;align-items:center;gap:7px;font:600 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:5px 8px 5px 8px;border-radius:999px;border:1px solid;white-space:nowrap}
+.badge-bad{color:#B91C1C;background:var(--bad-t);border-color:rgba(220,38,38,.25)}
+.badge-ok{color:#047857;background:var(--ok-t);border-color:rgba(5,150,105,.25)}
+.badge .pulse{width:7px;height:7px}
+.band .badge-bad{color:#FECACA;background:rgba(220,38,38,.16);border-color:rgba(248,113,113,.35)}
+.band .badge-ok{color:#A7F3D0;background:rgba(16,185,129,.12);border-color:rgba(52,211,153,.3)}
+.catpill{display:inline-flex;align-items:center;font:500 11.5px/1 var(--sans);color:var(--ink2);background:#F1F5F9;border:1px solid var(--line);padding:4px 8px;border-radius:6px;white-space:nowrap}
+.band .catpill{color:#CBD5E1;background:rgba(255,255,255,.06);border-color:var(--line-d)}
+.exp{font:500 12.5px/1.2 var(--mono);white-space:nowrap}
+.exp.e-ok{color:var(--ok)}.exp.e-warn{color:#B45309}.exp.e-bad{color:var(--bad)}
+.mark{flex:none;border-radius:8px;box-shadow:0 1px 2px rgba(15,23,42,.18)}
+
+/* rubric segments & meters */
+.segs{display:inline-grid;grid-template-columns:repeat(6,1fr);gap:3px;width:132px;vertical-align:middle}
+.segs i{display:block;height:8px;border-radius:2px}
+.segs-lg{width:100%;max-width:280px;gap:4px}
+.segs-lg i{height:10px;border-radius:3px}
+.s-ok{background:var(--ok-l)}.s-warn{background:var(--warn-l)}.s-bad{background:var(--bad-l)}
+.meter{display:block;position:relative;height:8px;border-radius:999px;background:#EEF2F7;overflow:hidden}
+.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:999px}
+.m-ok{background:linear-gradient(90deg,#10B981,#059669)}
+.m-warn{background:linear-gradient(90deg,#FBBF24,#D97706)}
+.m-bad{background:linear-gradient(90deg,#F87171,#DC2626)}
+
+/* ---------- scoreboard */
+.sb-wrap{padding:44px 0 56px}
+.sb-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-bottom:12px}
+.input,.select,.field input,.field select,.field textarea{font:500 15px/1.3 var(--sans);color:var(--ink);background:#fff;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;min-height:44px;width:100%;box-shadow:var(--sh1);transition:border-color .15s,box-shadow .15s}
+.input:focus,.select:focus,.field input:focus,.field select:focus,.field textarea:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.16)}
+.search{position:relative}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--faint);pointer-events:none}
+.search .input{padding-left:36px}
+.select{width:auto;padding-right:30px;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{display:inline-flex;align-items:center;gap:7px;font:500 13.5px/1 var(--sans);color:var(--ink2);background:#fff;border:1px solid var(--line2);border-radius:999px;padding:8px 13px;cursor:pointer;box-shadow:var(--sh1);transition:all .15s}
+.chip:hover{border-color:rgba(15,23,42,.28)}
+.chip .n{font:600 11.5px/1 var(--mono);color:var(--mute);font-variant-numeric:tabular-nums}
+.chip[aria-pressed="true"]{background:var(--ob2);color:#fff;border-color:var(--ob2)}
+.chip[aria-pressed="true"] .n{color:#93C5FD}
+.chip.alert .pulse{width:7px;height:7px}
+.chip.alert[aria-pressed="true"]{background:var(--bad);border-color:var(--bad)}
+.chip.alert[aria-pressed="true"] .n{color:#FECACA}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;font:500 12px/1.3 var(--mono);color:var(--mute);padding:10px 14px;background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+.legend .order{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;color:var(--ink2)}
+.legend .order em{font-style:normal;color:var(--faint)}
+.legend .key{display:inline-flex;align-items:center;gap:6px}
+.legend .key i{display:inline-block;width:14px;height:8px;border-radius:2px}
+.legend .keys{display:flex;flex-wrap:wrap;gap:6px 14px;margin-left:auto}
+.sb{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh2);overflow:hidden}
+.sb-cols,.sb-main{display:grid;grid-template-columns:minmax(0,1fr) 150px 56px 84px 92px 228px;gap:14px;align-items:center}
+.sb-cols{padding:10px 18px;font:600 10.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);background:#F8FAFC;border-bottom:1px solid var(--line)}
+.sb-list{list-style:none}
+.sb-row{border-top:1px solid var(--line)}
 .sb-row:first-child{border-top:0}
-.sb-row.shut{background:linear-gradient(90deg,var(--f-fg) 0 3px,transparent 3px)}
-.sb-btn{width:100%;background:none;border:0;text-align:left;cursor:pointer;padding:9px 120px 9px 12px;font:inherit;color:inherit}
-.sb-btn:hover{background:#FBFAF6}
-.sb-rank{font:500 12px/1 var(--mono);color:var(--slate)}
-.sb-name{display:block;font:600 15.5px/1.25 var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sb-sub{display:block;font:500 12px/1.35 var(--sans);color:var(--slate);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sb-score{display:flex;align-items:center;gap:8px}
-.sb-score b{font:700 15px/1 var(--mono);min-width:26px;text-align:right}
-.sb-diff{font:500 12.5px/1.2 var(--mono);color:var(--slate)}
-.sb-diff.urgent{color:var(--f-fg);font-weight:700}
-.sb-chev{font:500 13px/1 var(--mono);color:var(--slate);text-align:right}
-.sb-btn[aria-expanded="true"] .sb-chev{color:var(--ink)}
-.sb-link{position:absolute;right:12px;top:9px;font:600 12.5px/1 var(--sans);padding:8px 9px;border:1px solid var(--ink);text-decoration:none;background:var(--card);white-space:nowrap}
-.sb-link:hover{background:var(--ink);color:var(--paper)}
-.sb-detail{padding:4px 12px 16px 58px;border-top:1px dashed var(--rule)}
-.sb-detail p{font-size:14.5px;max-width:80ch;margin:10px 0 12px}
-.rb-mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 22px}
-.rb-mini div{font-size:12.5px}
-.rb-mini .top{display:flex;justify-content:space-between;gap:8px;margin-bottom:4px}
-.rb-mini .top span{color:var(--slate)}
-.rb-mini .top b{font:700 12.5px/1 var(--mono)}
-.rb-mini em{display:block;font-style:normal;font-size:12px;color:var(--slate);margin-top:3px}
-.sb-detail .links{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font:600 13.5px/1.3 var(--sans)}
-.sb-empty{padding:22px 12px;color:var(--slate);background:var(--card);border:1px solid var(--rule);border-top:0}
-.sb-foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font:500 12px/1.4 var(--mono);color:var(--slate);margin-top:8px}
+.sb-row[hidden]{display:none}
+.sb-row.shut{background:linear-gradient(90deg,var(--bad) 0 3px,transparent 3px)}
+.sb-row.open-row{background:#FBFCFE}
+.sb-main{padding:12px 18px}
+.sb-id{display:flex;align-items:center;gap:12px;min-width:0}
+.sb-idt{min-width:0}
+.sb-name{display:block;font:600 15px/1.3 var(--disp);color:var(--ink);letter-spacing:-.01em;overflow-wrap:anywhere}
+.sb-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.sb-score{font:600 16px/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--ink)}
+.sb-score small{font-size:11.5px;color:var(--faint);font-weight:500}
+.sb-act{display:flex;gap:6px;justify-content:flex-end}
+.sb-inspect{font:500 12.5px/1 var(--sans);color:var(--ink2);background:#fff;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.sb-inspect:hover{border-color:rgba(15,23,42,.3)}
+.sb-inspect svg{width:12px;height:12px;transition:transform .2s}
+.sb-inspect[aria-expanded="true"]{background:var(--blue-t);border-color:rgba(37,99,235,.35);color:var(--blue-h)}
+.sb-inspect[aria-expanded="true"] svg{transform:rotate(180deg)}
+.sb-rc{font:600 12.5px/1 var(--sans);color:#fff;background:var(--ob2);border-radius:8px;padding:8px 10px;white-space:nowrap}
+.sb-rc:hover{background:var(--blue);color:#fff;text-decoration:none}
+.sb-detail{padding:4px 18px 18px 62px}
+.sb-detail[hidden]{display:none}
+.sb-detail .verdict{font-size:14.5px;color:var(--ink2);max-width:86ch;margin:4px 0 14px}
+.rb-mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 22px}
+.rb-mini>div{font-size:12.5px}
+.rb-mini .top{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px}
+.rb-mini .top span{color:var(--ink2);font-weight:500}
+.rb-mini .top b{font:600 12.5px/1 var(--mono);font-variant-numeric:tabular-nums}
+.rb-mini em{display:block;font-style:normal;font-size:12px;color:var(--mute);margin-top:5px}
+.sb-detail .links{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:16px;font:500 13.5px/1.3 var(--sans)}
+.sb-empty{padding:26px 18px;color:var(--mute);border-top:1px solid var(--line)}
+.sb-foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font:500 12px/1.4 var(--mono);color:var(--mute);margin-top:12px}
 
-/* spotlight + generic ledgers */
-.spot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--ink);background:var(--card)}
-.spot article{padding:18px;display:flex;flex-direction:column;gap:8px}
-.spot article+article{border-left:1px solid var(--rule)}
-.spot .when{font:700 26px/1.1 var(--mono);letter-spacing:-.02em}
-.spot .when small{display:block;font:500 12px/1.4 var(--mono);color:var(--slate);letter-spacing:0;margin-top:4px}
-.spot .cd{color:var(--f-fg);font-weight:700}
-.spot p{font-size:14.5px;color:var(--slate);margin:0}
-.spot .go{margin-top:auto;font-weight:700;font-size:14.5px}
-.dests{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--rule);border-left:1px solid var(--rule)}
-.dests a{display:block;padding:14px 16px;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);background:var(--card);text-decoration:none}
-.dests a:hover{background:#FBFAF6}
+/* ---------- destination + generic tables */
+.dests{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.dests a{display:block;padding:18px;color:var(--ink);transition:box-shadow .15s,transform .15s}
+.dests a:hover{text-decoration:none;box-shadow:var(--sh3);transform:translateY(-1px)}
 .dests .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.dests b{font:600 17px/1.2 var(--serif)}
-.dests span.t{display:block;font-size:13.5px;color:var(--slate);margin-top:6px}
-table.ledger{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--rule);font-size:14.5px}
-.ledger th,.ledger td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
-.ledger th{font:600 10.5px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--slate);border-bottom:1px solid var(--ink);background:var(--paper)}
-.ledger td.num,.ledger th.num{font-family:var(--mono);text-align:right;white-space:nowrap}
-.ledger .date{font-family:var(--mono);white-space:nowrap}
-.ledger tr.past td{color:var(--slate)}
-.ledger .cd{font-family:var(--mono);font-weight:700;color:var(--f-fg)}
-.ledger-scroll{overflow-x:auto}
+.dests b{font:700 16px/1.2 var(--disp)}
+.dests span.t{display:block;font-size:13.5px;color:var(--mute);margin-top:8px}
+.tbl{width:100%;border-collapse:collapse;font-size:14.5px}
+.tbl th,.tbl td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl thead th{font:600 10.5px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);background:#F8FAFC}
+.tbl tr:last-child td,.tbl tr:last-child th{border-bottom:0}
+.tbl .num{text-align:right;white-space:nowrap}
+.tbl .date{font-family:var(--mono);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tbl tr.past td{color:var(--mute)}
+.tbl .cd{font-weight:600;color:var(--bad)}
+.tbl tbody th{font-weight:600;color:var(--ink2);width:38%}
+.tbl-card{padding:0;overflow:hidden}
 
-/* report card */
-.rc-head{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:28px;align-items:start;padding:18px 0 22px;border-bottom:2px solid var(--ink)}
-.rc-head h1{margin:2px 0 10px}
-.rc-head .verdict{font:400 19px/1.45 var(--serif);max-width:62ch;margin:0}
-.stamp{border:3px double var(--ink);background:var(--card);padding:14px 12px;text-align:center;transform:rotate(-1.5deg)}
-.stamp .k{font:600 10.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--slate)}
-.stamp .letter{display:block;font:700 64px/1 var(--mono);margin:8px auto 6px;padding:8px 0;border:1px solid currentColor}
-.stamp .sc{font:700 22px/1 var(--mono)}
-.stamp .sc small{font-size:13px;color:var(--slate);font-weight:500}
-.facts{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:16px;font:500 13px/1.4 var(--mono);color:var(--slate)}
-.facts b{color:var(--ink);font-weight:700}
-.alertbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;background:var(--f-bg);border:1px solid var(--f-fg);color:var(--f-fg);padding:12px 14px;margin-top:16px;font-weight:600;font-size:14.5px}
-.alertbar a{color:var(--f-fg);font-weight:700}
-.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
-.grid-main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:34px;align-items:start}
-.rubric{list-style:none;border-top:1px solid var(--ink)}
-.rubric li{display:grid;grid-template-columns:200px minmax(0,1fr) 64px;gap:6px 18px;padding:14px 0;border-bottom:1px solid var(--rule);align-items:center}
-.rubric .cat{font-weight:700;font-size:15px}
-.rubric .cat small{display:block;font:500 11.5px/1.3 var(--mono);color:var(--slate);margin-top:2px}
-.rubric .lab{font:600 13.5px/1.3 var(--sans);margin-bottom:6px}
-.rubric .meter{height:11px}
-.rubric .pts{font:700 16px/1 var(--mono);text-align:right}
-.rubric .pts small{color:var(--slate);font-weight:500;font-size:12px}
-.rubric .det{grid-column:2 / 4;font-size:14px;color:var(--slate)}
-.rubric li.total{border-bottom:2px solid var(--ink)}
-.keep,.trap{background:var(--card);border:1px solid var(--rule);border-top:3px solid var(--a-fg);padding:16px 18px}
-.trap{border-top-color:var(--f-fg)}
-.keep h3,.trap h3{font-size:18px;margin-bottom:10px}
-.keep ul,.trap ul{list-style:none}
-.keep li,.trap li{padding:7px 0 7px 22px;border-top:1px solid #EEE9DF;position:relative;font-size:14.5px}
-.keep li::before,.trap li::before{position:absolute;left:0;top:7px;font:700 13px/1.5 var(--mono)}
-.keep li::before{content:"+";color:var(--a-fg)}
-.trap li::before{content:"x";color:var(--f-fg)}
-ol.steps{list-style:none;counter-reset:s;border-top:1px solid var(--ink)}
-ol.steps li{counter-increment:s;display:grid;grid-template-columns:46px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--rule);font-size:15.5px}
-ol.steps li::before{content:counter(s,decimal-leading-zero);font:700 20px/1.2 var(--mono);color:var(--ink)}
-.sources{list-style:none;border-top:1px solid var(--rule)}
-.sources li{padding:10px 0;border-bottom:1px solid var(--rule);font-size:14.5px;display:flex;justify-content:space-between;gap:16px}
-.sources .host{font:500 12px/1.5 var(--mono);color:var(--slate);white-space:nowrap}
-.aside-box{background:var(--card);border:1px solid var(--ink);padding:16px 18px;margin-bottom:14px}
-.aside-box.dark{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.aside-box.dark a:not(.btn){color:var(--paper)}
-.aside-box.dark .kicker{color:#B8BCC2}
-.aside-box h3{margin-bottom:8px}
-.aside-box p{font-size:14.5px}
-.dest-line{display:flex;align-items:center;gap:10px;margin:4px 0 8px}
-.dest-line b{font:600 19px/1.2 var(--serif)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:700 14.5px/1.2 var(--sans);padding:11px 15px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);text-decoration:none;cursor:pointer;border-radius:0}
-.btn:hover{background:#2A2F35}
-.btn.ghost{background:var(--card);color:var(--ink)}
-.btn.ghost:hover{background:#F1EDE5}
-.btn.inv{background:var(--paper);color:var(--ink);border-color:var(--paper)}
-.btn.inv:hover{background:#fff}
-.btn.block{display:flex;width:100%}
-.btn-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.related{list-style:none;border-top:1px solid var(--rule)}
-.related li a{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule);text-decoration:none}
-.related .s{font:700 14px/1 var(--mono)}
-.faq details{border-bottom:1px solid var(--rule);padding:12px 0}
-.faq summary{cursor:pointer;font:600 16px/1.35 var(--serif)}
-.faq details p{margin:8px 0 0;font-size:15px;color:#2B3036}
+/* ---------- report card */
+.rc-hero{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;align-items:start}
+.rc-id{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.rc-id .mark{width:52px;height:52px;border-radius:12px}
+.rc-id .tags{display:flex;flex-wrap:wrap;gap:6px}
+.rc-hero .verdict{font-size:17px;line-height:1.6;color:#CBD5E1;max-width:62ch;margin:14px 0 0}
+.scorebox{padding:18px}
+.scorebox .top{display:flex;align-items:center;gap:14px}
+.scorebox .sc{font:600 34px/1 var(--mono);color:#fff;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.scorebox .sc small{font-size:15px;color:#94A3B8;font-weight:500}
+.scorebox .lbl{font:500 11px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#94A3B8}
+.scorebox .segs-lg{margin:16px 0 8px;max-width:none}
+.scorebox .seglab{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;font:500 9.5px/1.2 var(--mono);color:#94A3B8;text-align:center}
+.scorebox dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line-d);font-size:13px}
+.scorebox dt{color:#94A3B8}
+.scorebox dd{margin:0;text-align:right;color:#E2E8F0;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.alertbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;background:var(--bad-t);border:1px solid rgba(220,38,38,.22);border-radius:12px;padding:12px 16px;color:#991B1B;font-weight:500;font-size:14.5px;margin-bottom:18px}
+.alertbar .mono{font-weight:600}
+.alertbar a{font-weight:600;color:#B91C1C}
+.band .alertbar{margin:20px 0 0;background:rgba(220,38,38,.12);border-color:rgba(248,113,113,.32);color:#FECACA}
+.band .alertbar a{color:#fff!important;text-decoration:underline}
+.kt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:18px}
+.kt .card{padding:18px 20px;position:relative;overflow:hidden}
+.kt .card::before{content:"";position:absolute;left:0;right:0;top:0;height:3px}
+.kt .keep::before{background:var(--ok)}
+.kt .trap::before{background:var(--bad)}
+.kt h3{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:16px}
+.kt .keep h3{color:#047857}
+.kt .trap h3{color:#B91C1C}
+.kt ul{list-style:none}
+.kt li{position:relative;padding:8px 0 8px 26px;border-top:1px solid var(--line);font-size:14.5px;color:var(--ink2)}
+.kt li:first-child{border-top:0}
+.kt li::before{position:absolute;left:0;top:9px;width:17px;height:17px;border-radius:50%;font:700 11px/17px var(--mono);text-align:center}
+.kt .keep li::before{content:"+";background:var(--ok-t);color:var(--ok)}
+.kt .trap li::before{content:"x";background:var(--bad-t);color:var(--bad)}
+.rubric{list-style:none}
+.rubric li{display:grid;grid-template-columns:190px minmax(0,1fr) 70px;gap:6px 20px;padding:16px 0;border-top:1px solid var(--line);align-items:center}
+.rubric li:first-child{border-top:0;padding-top:4px}
+.rubric .cat{font:600 14.5px/1.3 var(--disp)}
+.rubric .cat small{display:block;font:500 11.5px/1.3 var(--mono);color:var(--mute);margin-top:3px}
+.rubric .lab{font:500 13.5px/1.3 var(--sans);color:var(--ink2);margin-bottom:7px}
+.rubric .meter{height:9px}
+.rubric .pts{font:600 17px/1 var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.rubric .pts small{color:var(--faint);font-weight:500;font-size:12px}
+.rubric .det{grid-column:2 / 4;font-size:13.5px;color:var(--mute);margin:0}
+.rubric li.total{border-top:1px solid var(--line2)}
+.rubric li.total .cat{font-size:15.5px}
+ol.steps{list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:15px;color:var(--ink2)}
+ol.steps li:first-child{border-top:0;padding-top:2px}
+ol.steps li::before{content:counter(s,decimal-leading-zero);display:inline-flex;align-items:center;justify-content:center;width:30px;height:24px;border-radius:6px;background:var(--blue-t);color:var(--blue-h);font:600 12px/1 var(--mono)}
+.sources{list-style:none}
+.sources li{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--line);font-size:14.5px}
+.sources li:first-child{border-top:0;padding-top:0}
+.sources .host{font:500 12px/1.6 var(--mono);color:var(--mute);white-space:nowrap}
+.faq details{border-top:1px solid var(--line);padding:12px 0}
+.faq details:first-of-type{border-top:0;padding-top:0}
+.faq summary{cursor:pointer;font:600 15px/1.4 var(--disp);color:var(--ink);list-style:none;display:flex;justify-content:space-between;gap:12px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font:500 16px/1.3 var(--mono);color:var(--mute)}
+.faq details[open] summary::after{content:"-"}
+.faq details p{margin:8px 0 0;font-size:14.5px;color:var(--ink2)}
+.side-dark{background:var(--ob2);color:#CBD5E1;border:1px solid var(--ob2);border-radius:var(--r);padding:20px;box-shadow:var(--sh3);position:relative;overflow:hidden}
+.side-dark::before{content:"";position:absolute;inset:0;background:radial-gradient(80% 60% at 100% 0%,rgba(37,99,235,.28),transparent 60%);pointer-events:none}
+.side-dark>*{position:relative}
+.side-dark h3{color:#fff;margin-bottom:8px}
+.side-dark .eyebrow{color:#93C5FD}
+.side-dark p{font-size:14px}
+.side-dark .btn-row{margin-top:14px}
+.layout aside .card{padding:20px}
+.layout aside .card h3{margin-bottom:8px}
+.layout aside .card p{font-size:14px;color:var(--ink2)}
+.dest-line{display:flex;align-items:center;gap:10px;margin:6px 0 8px}
+.dest-line b{font:700 18px/1.2 var(--disp)}
+.related{list-style:none}
+.related li a{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);color:var(--ink);font-size:14px}
+.related li:first-child a{border-top:0}
+.related li a:hover{text-decoration:none;color:var(--blue)}
+.related .s{font:600 13px/1 var(--mono);color:var(--mute);font-variant-numeric:tabular-nums}
 
-/* escape + triage */
-.triage{background:var(--card);border:1px solid var(--ink)}
-.triage-in{padding:16px 18px;border-bottom:1px solid var(--rule);display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-.triage label{font:600 12px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--slate)}
-.tri-out{padding:18px}
-.tri-out[hidden]{display:none}
-.tri-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-bottom:12px}
-.tri-top h3{font-size:22px;margin-right:auto}
-.tri-top .sc{font:700 20px/1 var(--mono)}
-.tri-top .sc small{font-size:12px;color:var(--slate);font-weight:500}
-.tri-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
-.tri-warn{background:var(--f-bg);border-left:3px solid var(--f-fg);padding:10px 14px;font-size:14.5px}
-.tri-warn b{color:var(--f-fg);display:block;font:700 11px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
-.tri-warn ul{list-style:none}
-.tri-warn li{padding:2px 0}
-.tri-empty{padding:18px;color:var(--slate);font-size:14.5px}
-.guide-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid var(--ink);background:var(--card)}
-.guide-links a{padding:14px 16px;text-decoration:none;display:block}
-.guide-links a+a{border-left:1px solid var(--rule)}
-.guide-links a:hover{background:#FBFAF6}
-.guide-links b{display:block;font:600 18px/1.2 var(--serif)}
-.guide-links span{font:500 12.5px/1.5 var(--mono);color:var(--f-fg)}
-.bigclock{display:flex;flex-wrap:wrap;gap:0;border:1px solid var(--ink);background:var(--card);margin-top:16px}
-.bigclock div{padding:14px 18px;flex:1 1 180px}
-.bigclock div+div{border-left:1px solid var(--rule)}
-.bigclock .v{display:block;font:700 28px/1.1 var(--mono);letter-spacing:-.02em}
-.bigclock .v.red{color:var(--f-fg)}
-.bigclock .k{display:block;font:600 10.5px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--slate);margin-bottom:4px}
-.timeline{list-style:none;border-left:2px solid var(--ink);margin-left:6px}
-.timeline li{position:relative;padding:0 0 18px 22px}
-.timeline li::before{content:"";position:absolute;left:-7px;top:5px;width:12px;height:12px;background:var(--paper);border:2px solid var(--ink)}
-.timeline li.hot::before{background:var(--f-fg);border-color:var(--f-fg)}
-.timeline .d{font:700 14px/1.3 var(--mono);display:block}
-.timeline li.hot .d{color:var(--f-fg)}
+/* ---------- escape */
+.watch-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.wcard{padding:20px;display:flex;flex-direction:column;gap:10px;position:relative;overflow:hidden}
+.wcard::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--bad)}
+.wcard.closed::before{background:var(--faint)}
+.wcard .row{display:flex;align-items:center;gap:10px}
+.wcard h3{font-size:18px}
+.wcard .when{font:600 24px/1.1 var(--mono);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.wcard .when small{display:block;font:500 12px/1.4 var(--mono);color:var(--mute);letter-spacing:0;margin-top:5px}
+.wcard p{font-size:14px;color:var(--ink2);margin:0}
+.wcard .go{margin-top:auto;font-weight:600;font-size:14px}
+.triage{overflow:hidden}
+.tri-in{padding:18px 20px;border-bottom:1px solid var(--line);display:grid;gap:8px;background:#FBFCFE}
+.tri-in label{font:600 11.5px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.tri-in .select{width:100%;font-size:15px}
+.tri-out{padding:20px}
+.tri-out[hidden],.tri-empty[hidden]{display:none}
+.tri-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-bottom:14px}
+.tri-top h3{font-size:22px}
+.tri-top .sc{font:600 20px/1 var(--mono);font-variant-numeric:tabular-nums}
+.tri-top .sc small{font-size:12px;color:var(--faint);font-weight:500}
+.tri-top .grow{margin-right:auto;display:flex;align-items:center;gap:12px;min-width:0}
+.tri-segs{margin:-4px 0 16px}
+.tri-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.warnbox{background:var(--bad-t);border:1px solid rgba(220,38,38,.18);border-radius:10px;padding:12px 14px;font-size:14px;color:#7F1D1D}
+.warnbox b{display:block;color:#B91C1C;font:600 11px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+.warnbox ul{list-style:none}
+.warnbox li{padding:3px 0}
+.tri-dest{margin-top:16px;padding:12px 14px;border:1px solid var(--line);border-radius:10px}
+.tri-dest .eyebrow{margin-bottom:6px}
+.tri-dest p{margin:0;font-size:14px}
+.tri-empty{padding:22px 20px;color:var(--mute);font-size:14.5px}
+.tri-out .btn-row{margin-top:18px}
+.playbooks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.playbooks .card{padding:20px}
+.playbooks .eyebrow{color:var(--blue)}
+.playbooks h3{margin-bottom:8px}
+.playbooks ul{list-style:none}
+.playbooks li{position:relative;padding:6px 0 6px 18px;font-size:14px;color:var(--ink2);border-top:1px solid var(--line)}
+.playbooks li:first-child{border-top:0}
+.playbooks li::before{content:"";position:absolute;left:2px;top:14px;width:6px;height:6px;border-radius:2px;background:var(--blue)}
+.diagram-wrap{padding:22px}
+.diagram{width:100%;height:auto}
+.diagram-tall{display:none;max-width:420px;margin:0 auto}
+.diagram .dg-lab{font:600 12px var(--mono);letter-spacing:.06em}
+.diagram .dg-title{font-family:var(--disp);font-weight:700;fill:#0F172A}
+.diagram .dg-item{font:500 14px var(--sans);fill:#334155}
+.diagram .dg-arrow{font:500 11px var(--mono);fill:#64748B;letter-spacing:.06em;text-transform:uppercase}
+.diagram-cap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;font:500 12px/1.4 var(--mono);color:var(--mute);margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.timeline{list-style:none;position:relative;margin-left:6px}
+.timeline::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:2px;background:var(--line2)}
+.timeline li{position:relative;padding:0 0 18px 28px;font-size:14.5px;color:var(--ink2)}
+.timeline li:last-child{padding-bottom:0}
+.timeline li::before{content:"";position:absolute;left:0;top:5px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--faint)}
+.timeline li.hot::before{background:var(--bad);border-color:var(--bad);box-shadow:0 0 0 4px rgba(220,38,38,.14)}
+.timeline .d{display:block;font:600 13.5px/1.4 var(--mono);color:var(--ink);font-variant-numeric:tabular-nums}
+.timeline li.hot .d{color:var(--bad)}
 
-/* pros */
-.notice{border:1px solid var(--ink);background:var(--card);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;padding:16px 18px}
-.notice .seal{font:700 12px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;border:2px solid var(--ink);padding:10px 12px;text-align:center}
-.notice .seal b{display:block;font-size:24px;letter-spacing:0}
-.notice p{margin:0;font-size:15px}
-.form{background:var(--card);border:1px solid var(--ink);padding:20px}
-.form-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 16px}
-.field{display:flex;flex-direction:column;gap:6px}
+/* ---------- pros */
+.desk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.desk .card{padding:20px}
+.desk .k{font:600 11px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--blue)}
+.desk h3{margin:8px 0 6px}
+.desk p{font-size:14px;color:var(--ink2);margin:0}
+.notice{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;padding:18px 20px}
+.notice .seal{font:600 11px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;text-align:center;color:var(--blue-h);background:var(--blue-t);border:1px solid rgba(37,99,235,.2);border-radius:12px;padding:10px 14px}
+.notice .seal b{display:block;font-size:26px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.notice p{margin:0;font-size:15px;color:var(--ink2)}
+.form{padding:22px}
+.form-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
 .field.full{grid-column:1 / -1}
-.field label{font:600 12px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--slate)}
-.field textarea{min-height:110px;resize:vertical;line-height:1.45}
-.field .hint{font-size:12.5px;color:var(--slate)}
-.req-out{margin-top:18px;border-top:2px solid var(--ink);padding-top:16px}
+.field label{font:600 11.5px/1.2 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}
+.field textarea{min-height:110px;resize:vertical;line-height:1.5}
+.field .hint{font-size:12.5px;color:var(--mute)}
+.form .btn-row{margin-top:18px}
+.req-out{margin-top:20px;border-top:1px solid var(--line);padding-top:18px}
 .req-out[hidden]{display:none}
-.req-out textarea{width:100%;min-height:190px;font:500 13.5px/1.5 var(--mono);background:var(--paper);border:1px solid var(--rule);padding:12px;color:var(--ink);resize:vertical}
-.copied{font:600 12.5px/1 var(--mono);color:var(--a-fg);margin-left:6px}
-.getlisted{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;background:var(--ink);color:var(--paper);padding:22px}
-.getlisted h2{font-size:clamp(20px,2.4vw,27px)}
-.getlisted p{margin:8px 0 0;color:#C9CDD2}
-.pricing{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
-.price{background:var(--card);border:1px solid var(--ink);padding:22px;display:flex;flex-direction:column}
-.price.feat{border-width:2px;box-shadow:6px 6px 0 var(--ink)}
-.price .amt{font:700 40px/1 var(--mono);letter-spacing:-.03em;margin:12px 0 4px}
-.price .amt small{font-size:15px;color:var(--slate);font-weight:500;letter-spacing:0}
-.price ul{list-style:none;margin:14px 0 18px;border-top:1px solid var(--rule)}
-.price li{padding:8px 0 8px 20px;border-bottom:1px solid var(--rule);font-size:14.5px;position:relative}
-.price li::before{content:"+";position:absolute;left:0;font:700 13px/1.6 var(--mono);color:var(--a-fg)}
+.req-out p{font-size:14px}
+.codebox{width:100%;min-height:180px;font:500 13px/1.55 var(--mono);background:#F8FAFC;border:1px solid var(--line2);border-radius:10px;padding:12px 14px;color:var(--ink);resize:vertical}
+.copied{font:600 12.5px/1 var(--mono);color:var(--ok);align-self:center}
+.cta-band{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;padding:26px 28px;border-radius:16px}
+.cta-band h2{color:#fff;font-size:clamp(20px,2.3vw,26px)}
+.cta-band p{margin:8px 0 0;color:#CBD5E1}
+.pricing{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:stretch}
+.price{padding:26px;display:flex;flex-direction:column;position:relative}
+.price.feat{border:1px solid rgba(37,99,235,.45);box-shadow:0 0 0 4px rgba(37,99,235,.08),var(--sh3)}
+.price .ribbon{position:absolute;top:-11px;right:20px;font:600 10.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--blue);padding:6px 9px;border-radius:999px}
+.price h3{font-size:19px}
+.price .amt{font:600 44px/1 var(--mono);letter-spacing:-.04em;margin:16px 0 6px;font-variant-numeric:tabular-nums}
+.price .amt small{font-size:15px;color:var(--mute);font-weight:500;letter-spacing:0}
+.price .sub{font-size:13.5px;color:var(--mute);margin:0}
+.price ul{list-style:none;margin:18px 0 22px}
+.price li{position:relative;padding:8px 0 8px 26px;border-top:1px solid var(--line);font-size:14.5px;color:var(--ink2)}
+.price li::before{content:"";position:absolute;left:0;top:11px;width:16px;height:16px;border-radius:50%;background:var(--ok-t) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.2l2.2 2.3 4.8-5' fill='none' stroke='%23059669' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
 .price .btn{margin-top:auto}
-.demand td:first-child{font-weight:700}
-.num-list{list-style:none;counter-reset:n}
-.num-list li{counter-increment:n;display:grid;grid-template-columns:54px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--rule)}
-.num-list li::before{content:counter(n,decimal-leading-zero);font:700 22px/1.1 var(--mono)}
-.num-list b{display:block;font:600 17px/1.3 var(--serif);margin-bottom:3px}
-.num-list p{margin:0;font-size:14.5px;color:var(--slate)}
-.prose h2{margin:28px 0 10px}
-.prose p,.prose li{font-size:16.5px;max-width:70ch}
+.price .stripe{display:flex;align-items:center;justify-content:center;gap:6px;font:500 11.5px/1.3 var(--mono);color:var(--mute);margin-top:10px}
+.numlist{list-style:none;counter-reset:n}
+.numlist li{counter-increment:n;display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.numlist li:first-child{border-top:0;padding-top:0}
+.numlist li::before{content:counter(n,decimal-leading-zero);display:inline-flex;align-items:center;justify-content:center;width:34px;height:28px;border-radius:8px;background:#F1F5F9;color:var(--ink2);font:600 12.5px/1 var(--mono)}
+.numlist b{display:block;font:600 15.5px/1.35 var(--disp);margin-bottom:3px;color:var(--ink)}
+.numlist p{margin:0;font-size:14px;color:var(--mute)}
+.pagebody{padding-top:32px;padding-bottom:56px}
+.prose p,.prose li{font-size:16px;color:var(--ink2);max-width:72ch}
+.prose h2{margin:0 0 12px}
+.prose .card+.card{margin-top:18px}
 .prose ul.dash{list-style:none}
-.prose ul.dash li{padding:4px 0 4px 18px;position:relative}
-.prose ul.dash li::before{content:"-";position:absolute;left:0;font-family:var(--mono);color:var(--slate)}
-.page-head{padding:22px 0 18px;border-bottom:2px solid var(--ink)}
-.page-head .dek{font:400 19px/1.45 var(--serif);color:#2B3036;max-width:62ch;margin:10px 0 0}
-.stats{display:flex;flex-wrap:wrap;border:1px solid var(--rule);background:var(--card)}
-.stats div{flex:1 1 160px;padding:14px 16px}
-.stats div+div{border-left:1px solid var(--rule)}
-.stats b{display:block;font:700 30px/1 var(--mono)}
-.stats span{font-size:13px;color:var(--slate)}
-.stats b .cd{font:inherit;color:var(--f-fg)}
+.prose ul.dash li{position:relative;padding:6px 0 6px 20px}
+.prose ul.dash li::before{content:"";position:absolute;left:2px;top:16px;width:8px;height:2px;background:var(--blue)}
+.map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:6px}
+.map div{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#FBFCFE}
+.map b{display:block;font:600 14px/1.3 var(--disp);color:var(--ink)}
+.map span{display:block;font:500 11px/1.4 var(--mono);color:var(--blue);letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+.map p{font-size:13px!important;color:var(--mute)!important;margin:4px 0 0}
+.creds{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.creds span{font:500 12px/1 var(--mono);color:#E2E8F0;background:rgba(255,255,255,.06);border:1px solid var(--line-d);border-radius:999px;padding:7px 11px}
 
-/* footer */
-.foot{border-top:1px solid var(--ink);margin-top:40px;padding:26px 0 34px;font-size:13.5px;color:var(--slate)}
-.foot .cols{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:24px}
-.foot b{color:var(--ink);font:700 12px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;display:block;margin-bottom:8px}
+/* ---------- footer */
+.foot{background:var(--ob);color:#94A3B8;padding:36px 0 22px;font-size:13.5px;margin-top:0}
+.foot .cols{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:24px}
+.foot .brand{margin-bottom:10px}
+.foot b{display:block;color:#E2E8F0;font:600 11px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+.foot .brand b{display:inline;font:800 18px/1 var(--disp);letter-spacing:-.02em;text-transform:none;color:#93C5FD;margin:0}
 .foot ul{list-style:none}
 .foot li{padding:3px 0}
-.foot a{color:var(--slate)}
-.foot .legal{margin-top:22px;padding-top:14px;border-top:1px solid var(--rule);font-size:12px;line-height:1.6;max-width:110ch}
+.foot a{color:#94A3B8}
+.foot a:hover{color:#fff}
+.foot p{margin:0 0 6px}
+.foot .legal{margin-top:24px;padding-top:14px;border-top:1px solid var(--line-d);font-size:11.5px;line-height:1.6;color:#64748B}
+.foot .legal p{max-width:none;margin:0 0 4px}
 
-/* responsive */
-@media (max-width:980px){
-  .sb-cols,.sb-btn{grid-template-columns:28px minmax(0,1fr) 46px 120px 84px}
-  .sb-cols span:nth-child(6),.sb-chev{display:none}
-  .sb-cols span:last-child{padding-right:0}
-  .grid-main{grid-template-columns:minmax(0,1fr)}
+/* ---------- responsive */
+@media (max-width:1080px){
+  .sb-cols,.sb-main{grid-template-columns:minmax(0,1fr) 132px 50px 76px 86px 112px}
+  .sb-rc-full{display:none}
+  .sb-act{flex-direction:column;align-items:stretch}
+  .sb-act>*{justify-content:center;text-align:center}
+}
+@media (max-width:1024px){
+  .hero-grid{grid-template-columns:minmax(0,1fr);gap:32px}
+  .hero h1{max-width:20ch}
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .layout aside{position:static}
+  .rc-hero{grid-template-columns:minmax(0,1fr)}
+  .scorebox{max-width:520px}
   .rb-mini{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media (max-width:760px){
-  .wrap{padding:0 14px}
+@media (max-width:860px){
+  .nav-toggle{display:inline-flex}
+  .nav{position:absolute;left:0;right:0;top:100%;display:block;margin:0;padding:10px 20px 18px;background:rgba(9,13,22,.98);border-bottom:1px solid var(--line-d);box-shadow:0 24px 40px -12px rgba(0,0,0,.5);visibility:hidden;opacity:0;transform:translateY(-8px);transition:opacity .18s,transform .18s,visibility 0s linear .18s;max-height:calc(100vh - 60px);overflow-y:auto}
+  .hdr.open .nav{visibility:visible;opacity:1;transform:none;transition:opacity .18s,transform .18s}
+  .nav ul{flex-direction:column;align-items:stretch;gap:0}
+  .nav ul a{padding:14px 4px;font-size:16px;border-radius:0;border-bottom:1px solid var(--line-d)}
+  .nav ul a:hover,.nav ul a[aria-current="page"]{background:none}
+  .nav ul a[aria-current="page"]{color:#93C5FD}
+  .nav-cta{display:flex;width:100%;margin:14px 0 0;padding:13px 16px}
+  .cards3,.watch-cards,.playbooks,.desk,.dests{grid-template-columns:minmax(0,1fr)}
+  .map{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:767px){
+  .wrap{padding:0 16px}
   body{font-size:15.5px}
   .ticker{font-size:11.5px}
-  .ticker .wrap{height:30px;gap:10px}
-  .ticker .go{display:none}
-  .mast .wrap{flex-wrap:wrap;gap:0;min-height:0;padding-top:9px}
-  .logo{font-size:21px}
-  .logo .tag{display:none}
-  .nav{width:100%;overflow-x:auto;margin:4px -14px 0;padding:0 8px;scrollbar-width:none}
-  .nav::-webkit-scrollbar{display:none}
-  .nav a{font-size:13px;padding:9px 8px;white-space:nowrap}
-  .hero{padding:14px 0 10px}
-  .hero h1{font-size:27px}
-  .hero .dek{font-size:14.5px;margin-top:6px;line-height:1.45}
-  .paths{margin-top:12px}
-  .paths a{padding:9px 11px}
-  .paths .q{font-size:10px}
-  .paths .a{font-size:14.5px}
-  .paths .arr{display:none}
-  section{padding:26px 0}
-  .sb-head{margin-bottom:8px}
-  .sb-head p{display:none}
-  .sb-tools input{font-size:16px;padding:9px 11px;min-height:40px}
-  .sb-tools select{font-size:13px;padding:9px 6px;min-height:40px;max-width:40%}
-  .pill{padding:7px 9px;font-size:12.5px}
+  .ticker .wrap{gap:4px 12px;padding-top:6px;padding-bottom:6px}
+  .ticker .flag{width:100%}
+  .ticker .all{display:none}
+  .hdr-in{height:56px}
+  .hero{padding-top:26px;padding-bottom:30px}
+  .pillbadge{font-size:10px;padding:5px 10px;margin-bottom:14px;letter-spacing:.06em}
+  .hero h1{font-size:30px}
+  .hero .lead{font-size:15.5px;margin:12px 0 18px}
+  .hero .btn-row .btn{flex:1 1 100%}
+  .stats3{margin-top:20px}
+  .stats3 div{padding:10px 10px}
+  .stats3 b{font-size:20px}
+  .stats3 span{font-size:11px}
+  .chart-card{padding:14px 12px 10px}
+  .watch a{padding:10px 12px;gap:10px}
+  .phero{padding-top:22px;padding-bottom:24px}
+  .phero h1{font-size:27px}
+  .phero .lead{font-size:15.5px;margin-top:10px}
+  .telemetry{margin-top:18px}
+  .telemetry div{flex:1 1 45%;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line-d)}
+  .telemetry div:nth-child(odd){border-right:1px solid var(--line-d)}
+  .telemetry div:last-child,.telemetry div:nth-last-child(2):nth-child(odd){border-bottom:0}
+  .telemetry .v{font-size:18px}
+  .sec{padding:32px 0}
+  .sec.tight{padding:24px 0}
+  .sb-wrap{padding:28px 0 36px}
+  .sec-head{margin-bottom:12px}
+  .sb-tools{grid-template-columns:minmax(0,1fr)}
+  .select{width:100%}
+  .search .input{font-size:16px}
+  .chips{flex-wrap:wrap;gap:6px}
+  .chip{padding:7px 10px;font-size:12.5px}
+  .legend{padding:9px 12px;font-size:11px}
+  .legend .keys{margin-left:0}
+  .sb{background:none;border:0;box-shadow:none;overflow:visible}
   .sb-cols{display:none}
-  .sb-list{border-top:1px solid var(--rule)}
-  .sb-btn{grid-template-columns:minmax(0,1fr) 40px 32px;gap:10px;padding:9px 96px 9px 12px}
-  .sb-rank,.sb-score .meter,.sb-diff{display:none}
-  .sb-score b{min-width:0}
-  .sb-link{top:10px;right:10px;font-size:12px;padding:7px 8px}
-  .sb-link .full{display:none}
-  .sb-detail{padding:4px 12px 14px}
+  .sb-list{display:grid;gap:10px}
+  .sb-row,.sb-row:first-child{border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:var(--sh2);overflow:hidden}
+  .sb-row.shut{border-left:3px solid var(--bad);background:#fff}
+  .sb-main{grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:"id id id" "grade score exp" "rub rub rub" "act act act";gap:12px 12px;padding:14px}
+  .sb-id{grid-area:id;align-items:flex-start}
+  .sb-grade{grid-area:grade}
+  .sb-score{grid-area:score;align-self:center}
+  .sb-exp{grid-area:exp;justify-self:end;align-self:center}
+  .sb-rub{grid-area:rub}
+  .sb-rub .segs{width:100%}
+  .sb-act{grid-area:act;flex-direction:row}
+  .sb-act>*{flex:1 1 0;justify-content:center;padding:10px}
+  .sb-rc-full{display:inline}
+  .sb-detail{padding:0 14px 16px}
   .rb-mini{grid-template-columns:minmax(0,1fr)}
-  .spot,.guide-links,.dests,.pricing,.grid2,.tri-grid,.form-grid{grid-template-columns:minmax(0,1fr)}
-  .spot article+article,.guide-links a+a{border-left:0;border-top:1px solid var(--rule)}
-  .rc-head{grid-template-columns:minmax(0,1fr) 108px;gap:14px;padding:14px 0 18px}
-  .rc-head .verdict{font-size:16.5px;grid-column:1 / -1}
-  .stamp{padding:10px 8px}
-  .stamp .letter{font-size:40px;padding:4px 0}
-  .stamp .sc{font-size:17px}
-  .rubric li{grid-template-columns:minmax(0,1fr) 58px}
+  .sb-empty{border:1px solid var(--line);border-radius:14px;background:#fff}
+  .layout{padding-top:20px;padding-bottom:36px;gap:18px}
+  .card-pad,.layout aside .card,.side-dark{padding:18px 16px}
+  .kt,.cards2,.pricing,.tri-grid,.form-grid{grid-template-columns:minmax(0,1fr)}
+  .rubric li{grid-template-columns:minmax(0,1fr) 62px;gap:6px 12px}
   .rubric .bar{grid-column:1 / -1;order:3}
   .rubric .det{grid-column:1 / -1;order:4}
-  .notice,.getlisted{grid-template-columns:minmax(0,1fr)}
-  .foot .cols{grid-template-columns:1fr 1fr}
-  .bigclock{display:grid;grid-template-columns:1fr 1fr}
-  .bigclock div{padding:10px 12px}
-  .bigclock div+div{border-left:0}
-  .bigclock div:nth-child(even){border-left:1px solid var(--rule)}
-  .bigclock div:nth-child(n+3){border-top:1px solid var(--rule)}
-  .bigclock .v{font-size:19px}
-  .hide-m{display:none}
   .sources li{flex-direction:column;gap:2px}
-  .page-head .dek{font-size:16.5px}
+  .notice,.cta-band{grid-template-columns:minmax(0,1fr)}
+  .cta-band{padding:22px 18px}
+  .diagram-wrap{padding:14px}
+  .diagram-wide{display:none}
+  .diagram-tall{display:block}
+  .tbl.stack thead{display:none}
+  .tbl.stack,.tbl.stack tbody,.tbl.stack tr,.tbl.stack td{display:block;width:100%}
+  .tbl.stack tr{padding:12px 14px;border-bottom:1px solid var(--line)}
+  .tbl.stack tr:last-child{border-bottom:0}
+  .tbl.stack td{padding:3px 0;border:0;text-align:left}
+  .tbl.stack td[data-l]::before{content:attr(data-l);display:inline-block;min-width:92px;font:600 10.5px/1.6 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+  .tbl th,.tbl td{padding:10px 12px}
+  .price{padding:22px 18px}
+  .price .amt{font-size:38px}
+  .foot{padding:28px 0 18px}
+  .foot .cols{grid-template-columns:1fr 1fr;gap:18px}
+  .foot .cols>div:first-child{grid-column:1 / -1}
+  .hide-m{display:none}
+  .pagebody{padding-top:20px;padding-bottom:36px}
 }
-@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
-@media print{.ticker,.nav,.paths,.foot,.sb-tools,.pills{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media print{.ticker,.hdr,.foot,.sb-tools,.chips{display:none}.band{background:#fff;color:#000}}
 """
 
 JS = r"""
@@ -659,84 +1093,106 @@ JS = r"""
   function $(s, r){ return (r || document).querySelector(s); }
   function $$(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
-  function gclass(g){ g = g.toUpperCase(); if (g[0] === "A") return "g-a"; if (g[0] === "B") return "g-b"; if (g === "C") return "g-c"; if (g === "D") return "g-d"; return "g-f"; }
+  function tone(g){ g = g.toUpperCase(); if (g[0] === "A") return "t-ok"; if (g[0] === "B" || g === "C") return "t-warn"; return "t-bad"; }
+  function dtone(d){ if (d === "Trivial" || d === "Easy") return "e-ok"; if (d === "Moderate") return "e-warn"; return "e-bad"; }
   function readData(id){ var el = document.getElementById(id); return el ? JSON.parse(el.textContent) : null; }
   function param(k){ try { return new URLSearchParams(location.search).get(k); } catch (e) { return null; } }
 
   /* live countdowns */
   $$("[data-deadline]").forEach(function(el){ el.textContent = daysLabel(el.getAttribute("data-deadline")); });
 
+  /* mobile nav drawer */
+  var hdr = $(".hdr"), tog = $(".nav-toggle");
+  if (hdr && tog) {
+    function setNav(open){
+      hdr.classList.toggle("open", open);
+      tog.setAttribute("aria-expanded", open ? "true" : "false");
+      tog.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    }
+    tog.addEventListener("click", function(){ setNav(tog.getAttribute("aria-expanded") !== "true"); });
+    document.addEventListener("keydown", function(e){ if (e.key === "Escape" && hdr.classList.contains("open")) { setNav(false); tog.focus(); } });
+    $$(".nav a", hdr).forEach(function(a){ a.addEventListener("click", function(){ setNav(false); }); });
+    document.addEventListener("click", function(e){ if (hdr.classList.contains("open") && !hdr.contains(e.target)) setNav(false); });
+    window.addEventListener("resize", function(){ if (window.innerWidth >= 860) setNav(false); });
+  }
+
   /* scoreboard */
   var sb = $("#scoreboard");
   if (sb) {
     var list = $(".sb-list", sb), rows = $$(".sb-row", list), q = $("#sb-q", sb), sortSel = $("#sb-sort", sb);
-    var pills = $$(".pill", sb), empty = $(".sb-empty", sb), count = $("#sb-count", sb), cat = "All";
+    var chips = $$(".chip", sb), empty = $(".sb-empty", sb), count = $("#sb-count", sb), group = "all";
     function apply(){
       var term = (q.value || "").trim().toLowerCase(), mode = sortSel.value, shown = 0;
       var sorted = rows.slice().sort(function(a, b){
-        var sa = +a.dataset.score, sb2 = +b.dataset.score;
-        if (mode === "risk") return sa - sb2 || a.dataset.name.localeCompare(b.dataset.name);
-        if (mode === "alpha") return a.dataset.name.localeCompare(b.dataset.name);
-        return sb2 - sa || a.dataset.name.localeCompare(b.dataset.name);
+        var sa = +a.dataset.score, sb2 = +b.dataset.score, na = a.dataset.name, nb = b.dataset.name;
+        if (mode === "low") return sa - sb2 || na.localeCompare(nb);
+        if (mode === "high") return sb2 - sa || na.localeCompare(nb);
+        if (mode === "alpha") return na.localeCompare(nb);
+        return +a.dataset.risk - +b.dataset.risk;
       });
       sorted.forEach(function(r){
-        var ok = (cat === "All" || r.dataset.cat === cat) && (!term || r.dataset.search.indexOf(term) !== -1);
+        var ok = (group === "all" || r.dataset.group === group) && (!term || r.dataset.search.indexOf(term) !== -1);
         r.hidden = !ok;
-        if (ok) { shown++; $(".sb-rank", r).textContent = (shown < 10 ? "0" : "") + shown; }
+        if (ok) shown++;
         list.appendChild(r);
       });
       empty.hidden = shown !== 0;
-      count.textContent = shown + " of " + rows.length + " builders";
+      count.textContent = "Showing " + shown + " of " + rows.length + " platforms";
     }
     q.addEventListener("input", apply);
     sortSel.addEventListener("change", apply);
-    pills.forEach(function(p){
-      p.addEventListener("click", function(){
-        cat = p.dataset.cat;
-        pills.forEach(function(x){ x.setAttribute("aria-pressed", x === p ? "true" : "false"); });
+    chips.forEach(function(c){
+      c.addEventListener("click", function(){
+        group = c.dataset.group;
+        chips.forEach(function(x){ x.setAttribute("aria-pressed", x === c ? "true" : "false"); });
         apply();
       });
     });
     rows.forEach(function(r){
-      var btn = $(".sb-btn", r), det = $(".sb-detail", r);
+      var btn = $(".sb-inspect", r), det = $(".sb-detail", r), lab = $(".lab", btn);
       btn.addEventListener("click", function(){
         var open = btn.getAttribute("aria-expanded") === "true";
         btn.setAttribute("aria-expanded", open ? "false" : "true");
         det.hidden = open;
-        $(".sb-chev", r).textContent = open ? "Rubric +" : "Close -";
+        r.classList.toggle("open-row", !open);
+        lab.textContent = open ? "Inspect Rubric" : "Hide Rubric";
       });
     });
     var pre = param("q"); if (pre) { q.value = pre; }
+    var pg = param("group");
+    if (pg) chips.forEach(function(c){ if (c.dataset.group === pg) { group = pg; chips.forEach(function(x){ x.setAttribute("aria-pressed", x === c ? "true" : "false"); }); } });
     apply();
   }
 
   /* exit triage */
-  var tri = $("#triage");
+  var tri = $("#triage-tool");
   if (tri) {
     var data = readData("lii-builders"), sel = $("#tri-pick", tri), out = $("#tri-out", tri), none = $("#tri-empty", tri);
     var map = {}; data.forEach(function(b){ map[b.slug] = b; });
     function render(){
       var b = map[sel.value];
-      if (!b) { out.hidden = true; none.hidden = false; return; }
+      if (!b) { out.hidden = true; none.hidden = false; out.innerHTML = ""; return; }
       none.hidden = true; out.hidden = false;
-      var dl = b.shutdown ? '<div class="tri-warn" style="margin-bottom:12px"><b>' + esc(b.status) + "</b>" + esc(b.verdict) + "</div>" : "";
+      var badge = b.shutdown ? '<span class="badge badge-bad"><i class="pulse" aria-hidden="true"></i>' + esc(b.status) + "</span>" : "";
+      var dl = b.shutdown ? '<div class="warnbox" style="margin-bottom:16px"><b>' + esc(b.status) + "</b>" + esc(b.verdict) + "</div>" : "";
       out.innerHTML =
-        '<div class="tri-top"><h3>' + esc(b.short) + '</h3><span class="grade ' + gclass(b.grade) + '">' + esc(b.grade) + "</span>" +
+        '<div class="tri-top"><div class="grow">' + b.mark + '<h3>' + esc(b.short) + "</h3>" + badge + "</div>" +
+        '<span class="grade ' + tone(b.grade) + '">' + esc(b.grade) + "</span>" +
         '<span class="sc">' + b.score + "<small>/100</small></span>" +
-        '<span class="status' + (b.shutdown ? " st-alert" : "") + '">Export: ' + esc(b.difficulty) + "</span></div>" + dl +
-        '<div class="tri-grid"><div><div class="tri-warn"><b>What stays trapped</b><ul>' +
+        '<span class="exp ' + dtone(b.difficulty) + '">Export: ' + esc(b.difficulty) + "</span></div>" +
+        '<div class="tri-segs">' + b.segs + "</div>" + dl +
+        '<div class="tri-grid"><div><div class="warnbox"><b>What stays trapped</b><ul>' +
         b.trapped.map(function(t){ return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></div>" +
-        '<p class="kicker" style="margin-top:16px">Recommended A-rated exit</p>' +
-        '<p><span class="grade ' + gclass(b.exit.grade) + '">' + esc(b.exit.grade) + '</span> <a href="' + esc(b.exit.url) + '" target="_blank" rel="noopener"><b>' + esc(b.exit.name) + "</b></a><br><span class=\"muted small\">" + esc(b.exit.tagline) + "</span></p></div>" +
-        '<div><p class="kicker">First 3 escape steps</p><ol class="steps">' +
+        '<div class="tri-dest"><p class="eyebrow">Recommended exit</p><p><span class="grade ' + tone(b.exit.grade) + '">' + esc(b.exit.grade) + '</span> <a href="' + esc(b.exit.url) + '" target="_blank" rel="noopener"><b>' + esc(b.exit.name) + '</b></a></p><p class="muted small" style="margin-top:6px">' + esc(b.exit.tagline) + "</p></div></div>" +
+        '<div><p class="eyebrow">First 3 escape steps</p><ol class="steps">' +
         b.steps.map(function(s){ return "<li><span>" + esc(s) + "</span></li>"; }).join("") + "</ol></div></div>" +
-        '<div class="btn-row"><a class="btn" href="/pros/?builder=' + encodeURIComponent(b.slug) + '#match">Match me with a Migration Pro</a>' +
-        '<a class="btn ghost" href="/builders/' + b.slug + '/">Full report card</a>' +
-        (b.guide ? '<a class="btn ghost" href="' + b.guide + '">Shutdown escape guide</a>' : "") + "</div>";
+        '<div class="btn-row"><a class="btn btn-primary" href="/pros/?builder=' + encodeURIComponent(b.slug) + '#match">Match me with a Migration Pro</a>' +
+        '<a class="btn btn-line" href="/builders/' + b.slug + '/">Full report card</a>' +
+        (b.guide ? '<a class="btn btn-line" href="' + b.guide + '">Shutdown escape guide</a>' : "") + "</div>";
     }
     sel.addEventListener("change", function(){
       render();
-      if (history.replaceState) history.replaceState(null, "", sel.value ? "?b=" + sel.value + "#triage" : location.pathname);
+      if (history.replaceState) history.replaceState(null, "", sel.value ? "?b=" + sel.value + "#triage" : location.pathname + "#triage");
     });
     var pb = param("b"); if (pb && map[pb]) sel.value = pb;
     render();
@@ -790,21 +1246,33 @@ JS = r"""
       var text = "value" in src ? src.value : src.textContent;
       var flag = btn.parentNode.querySelector(".copied");
       function done(){ if (flag) { flag.textContent = "Copied"; setTimeout(function(){ flag.textContent = ""; }, 2400); } }
-      if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
-      } else { fallback(); }
       function fallback(){
         var t = document.createElement("textarea"); t.value = text; t.setAttribute("readonly", "");
         t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select();
         try { document.execCommand("copy"); done(); } catch (e) {}
         document.body.removeChild(t);
       }
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } else { fallback(); }
     });
   });
 })();
 """
 
-FAVICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#14171A"/><rect x="5" y="5" width="54" height="54" fill="none" stroke="#F7F4EE" stroke-width="2"/><text x="32" y="44" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="34" fill="#F7F4EE">Li</text></svg>"""
+BRAND_MARK = ('<svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true" focusable="false">'
+              '<rect width="64" height="64" rx="14" fill="#0F172A"/>'
+              '<rect x="1" y="1" width="62" height="62" rx="13" fill="none" stroke="#2563EB" stroke-opacity=".7" stroke-width="2"/>'
+              '<path d="M18 16v32h14" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>'
+              '<path d="M42 28v20" stroke="#fff" stroke-width="6" stroke-linecap="round"/>'
+              '<circle cx="42" cy="17" r="4.5" fill="#2563EB"/></svg>')
+
+FAVICON = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+           '<rect width="64" height="64" rx="14" fill="#090D16"/>'
+           '<rect x="1.5" y="1.5" width="61" height="61" rx="12.5" fill="none" stroke="#2563EB" stroke-width="3"/>'
+           '<path d="M18 16v32h14" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>'
+           '<path d="M42 28v20" stroke="#fff" stroke-width="6" stroke-linecap="round"/>'
+           '<circle cx="42" cy="17" r="4.5" fill="#2563EB"/></svg>')
 
 
 def asset_hash(s):
@@ -814,11 +1282,21 @@ def asset_hash(s):
 CSS_V = asset_hash(CSS)
 JS_V = asset_hash(JS)
 
-FONTS = ("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700"
-         "&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap")
+FONTS = ("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700"
+         "&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap")
 
-NAV = [("Index", "/"), ("Emergency Escape", "/escape/"), ("Migration Pros", "/pros/"),
-       ("Methodology", "/methodology/"), ("About", "/about/")]
+NAV = [("Scoreboard", "/#scoreboard", "/"), ("Escape Hub", "/escape/", "/escape/"),
+       ("Migration Pros", "/pros/", "/pros/"), ("Methodology", "/methodology/", "/methodology/"),
+       ("About", "/about/", "/about/")]
+
+ICON_MENU = ('<svg class="i-m" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14" '
+             'stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>')
+ICON_X = ('<svg class="i-x" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" '
+          'stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>')
+ICON_SEARCH = ('<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.8" fill="none" stroke="currentColor" '
+               'stroke-width="1.6"/><path d="M10.6 10.6L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>')
+ICON_CHEV = ('<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" '
+             'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>')
 
 
 # ----------------------------------------------------------------- layout
@@ -826,39 +1304,42 @@ NAV = [("Index", "/"), ("Emergency Escape", "/escape/"), ("Migration Pros", "/pr
 def ticker():
     items = []
     for slug in GUIDE_ORDER:
-        g = GUIDES[slug]
-        when = fmt_date(g["deadline"])
+        b, g = BY_SLUG[slug], GUIDES[slug]
         if days_until(g["deadline"]) >= 0:
-            tail = f' (<b>{countdown(g["deadline"])}</b>)'
+            items.append(f'<a href="/escape/{slug}/">{esc(short_name(b))} {esc(fmt_date(g["deadline"], short=True))} '
+                         f'<b>({countdown(g["deadline"])})</b></a>')
         else:
-            tail = ""
-        items.append(f'<a class="item" href="/escape/{slug}/">{esc(g["ticker"])} {esc(when)}{tail}</a>')
-    sep = '<span class="dot" aria-hidden="true">/</span>'
-    return ('<div class="ticker" role="region" aria-label="Shutdown deadlines"><div class="wrap">'
-            '<span class="flag">SHUTDOWN WATCH</span>' + sep.join(items)
-            + '<a class="go" href="/escape/">Emergency Escape</a></div></div>')
+            items.append(f'<a class="closed" href="/escape/{slug}/">{esc(short_name(b))} <b>(Shut Down)</b></a>')
+    return ('<div class="ticker" role="region" aria-label="Shutdown Watch"><div class="wrap">'
+            '<span class="flag"><i class="pulse" aria-hidden="true"></i>Shutdown Watch</span>' + "".join(items)
+            + '<a class="all" href="/escape/">All deadlines</a></div></div>')
 
 
-def masthead(active):
+def header(active):
     links = []
-    for name, href in NAV:
-        cur = ' aria-current="page"' if href == active else ""
-        cls = ' class="urgent"' if href == "/escape/" and active != "/escape/" else ""
-        links.append(f'<a href="{href}"{cur}{cls}>{esc(name)}</a>')
-    return ('<header class="mast"><div class="wrap">'
-            '<a class="logo" href="/">LockInIndex<span class="tag">Ownership grades for AI builders</span></a>'
-            '<nav class="nav" aria-label="Primary">' + "".join(links) + "</nav></div></header>")
+    for name, href, key in NAV:
+        cur = ' aria-current="page"' if key == active else ""
+        links.append(f'<li><a href="{href}"{cur}>{esc(name)}</a></li>')
+    return ('<header class="hdr"><div class="wrap hdr-in">'
+            f'<a class="brand" href="/" aria-label="LockInIndex home">{BRAND_MARK}<span class="wm">LockIn<b>Index</b></span></a>'
+            '<nav id="site-nav" class="nav" aria-label="Primary"><ul>' + "".join(links) + "</ul>"
+            '<a class="btn btn-primary btn-sm nav-cta" href="/escape/#triage">Run Exit Triage</a></nav>'
+            '<button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">'
+            f'{ICON_MENU}{ICON_X}</button>'
+            "</div></header>")
 
 
 def footer():
     return f"""<footer class="foot"><div class="wrap">
 <div class="cols">
-<div><b>LockInIndex</b><p>Independent ownership grades and exit guides for AI website and app builders. Published by {esc(PUBLISHER)}. Edited by {esc(EDITOR)} ({esc(HANDLE)}).</p><p><a href="mailto:{EMAIL}">{EMAIL}</a></p></div>
-<div><b>Index</b><ul><li><a href="/">Lock-In Scoreboard</a></li><li><a href="/methodology/">Methodology</a></li><li><a href="/data/builders.json">Dataset (JSON)</a></li></ul></div>
-<div><b>Escape</b><ul><li><a href="/escape/">Exit triage</a></li><li><a href="/escape/rocket-new/">Rocket.new</a></li><li><a href="/escape/anything/">Anything</a></li><li><a href="/escape/mocha/">Mocha</a></li></ul></div>
-<div><b>Pros</b><ul><li><a href="/pros/">Find a Migration Pro</a></li><li><a href="/pros/get-listed/">Get listed</a></li><li><a href="/about/">About</a></li></ul></div>
+<div><a class="brand" href="/">{BRAND_MARK}<span class="wm">LockIn<b>Index</b></span></a>
+<p>Ownership grades and exit plans for {len(BUILDERS)} AI website and app builders, scored with enterprise IT carve-out methodology.</p>
+<p>{esc(PUBLISHER)} &#183; Edited by {esc(EDITOR)}, {esc(EDITOR_CREDS)} &#183; <a href="mailto:{EMAIL}">{EMAIL}</a></p></div>
+<div><b>Index</b><ul><li><a href="/#scoreboard">Scoreboard</a></li><li><a href="/methodology/">Methodology</a></li><li><a href="/data/builders.json">Dataset (JSON)</a></li></ul></div>
+<div><b>Escape</b><ul><li><a href="/escape/">Escape Hub</a></li><li><a href="/escape/rocket-new/">Rocket.new</a></li><li><a href="/escape/anything/">Anything</a></li><li><a href="/escape/mocha/">Mocha</a></li></ul></div>
+<div><b>Desk</b><ul><li><a href="/pros/">Migration Pros</a></li><li><a href="/pros/get-listed/">Get listed</a></li><li><a href="/about/">About</a></li></ul></div>
 </div>
-<p class="legal">Grades reflect each platform's public documentation and official notices as of the verified date shown on every report card, and are re-verified twice a month. Platforms change their terms; confirm current export options with the vendor before you migrate. Grades are editorial opinion, are never sold, and are not influenced by Migration Pro listings, which are paid placements. Product names belong to their owners; LockInIndex is not affiliated with any graded platform. Corrections: <a href="mailto:{EMAIL}">{EMAIL}</a>. &copy; 2026 {esc(PUBLISHER)}.</p>
+<div class="legal"><p>Grades are editorial opinion based on each platform's public documentation and official notices as of the verified date on every report card, re-verified twice monthly. Confirm current export options with the vendor before migrating. Grades are never sold; Migration Pro listings are paid placements and do not affect grades. Product names belong to their owners; LockInIndex is not affiliated with any graded platform. Corrections: <a href="mailto:{EMAIL}">{EMAIL}</a>.</p><p>&copy; 2026 {esc(PUBLISHER)}.</p></div>
 </div></footer>"""
 
 
@@ -874,7 +1355,7 @@ def page(path, title, desc, body, ld, active=None, og_type="website"):
 <meta name="description" content="{esc(desc)}">
 <link rel="canonical" href="{url}">
 <meta name="robots" content="index,follow,max-image-preview:large">
-<meta name="theme-color" content="#F7F4EE">
+<meta name="theme-color" content="#090D16">
 <meta property="og:site_name" content="{SITE_NAME}">
 <meta property="og:type" content="{og_type}">
 <meta property="og:title" content="{esc(title)}">
@@ -894,7 +1375,7 @@ def page(path, title, desc, body, ld, active=None, og_type="website"):
 <body>
 <a class="skip" href="#main">Skip to content</a>
 {ticker()}
-{masthead(active)}
+{header(active)}
 <main id="main">
 {body}
 </main>
@@ -914,6 +1395,19 @@ def write(path, content, sitemap=True):
     PAGES.append((path, sitemap))
 
 
+def phero(crumb_items, eyebrow, h1, lead="", extra=""):
+    c = crumbs(crumb_items) if crumb_items else ""
+    ld = f'<p class="lead">{lead}</p>' if lead else ""
+    return (f'<div class="band"><div class="wrap phero">{c}<p class="eyebrow">{eyebrow}</p>'
+            f'<h1>{h1}</h1>{ld}{extra}</div></div>')
+
+
+def telemetry(items):
+    cells = "".join(f'<div><span class="k">{esc(k)}</span><span class="v{(" " + cls) if cls else ""}">{v}</span></div>'
+                    for k, v, cls in items)
+    return f'<div class="telemetry">{cells}</div>'
+
+
 # ----------------------------------------------------------------- shared blocks
 
 def rubric_mini(b):
@@ -926,83 +1420,89 @@ def rubric_mini(b):
     return '<div class="rb-mini">' + "".join(cells) + "</div>"
 
 
+def seg_legend():
+    order = '<em>/</em>'.join(f"<span>{esc(RUBRIC_SHORT[k])}</span>" for k, *_ in RUBRIC)
+    return ('<div class="legend" aria-label="Rubric bar legend"><span class="order">Rubric bar: ' + order + "</span>"
+            '<span class="keys"><span class="key"><i class="s-ok"></i>&#8805;85% open</span>'
+            '<span class="key"><i class="s-warn"></i>50 to 84% caution</span>'
+            '<span class="key"><i class="s-bad"></i>&lt;50% trapped</span></span></div>')
+
+
 def scoreboard():
-    ordered = sorted(BUILDERS, key=lambda b: (-b["score"], b["name"]))
-    counts = {c: sum(1 for b in BUILDERS if b["category"] == c) for c in CATEGORIES}
-    pills = ['<button type="button" class="pill" data-cat="All" aria-pressed="true">All'
-             f'<span class="n">{len(BUILDERS)}</span></button>']
-    for c in CATEGORIES:
-        alert = " alert" if c == "Shutdown Watch" else ""
-        pills.append(f'<button type="button" class="pill{alert}" data-cat="{esc(c)}" aria-pressed="false">'
-                     f'{esc(c)}<span class="n">{counts[c]}</span></button>')
+    ordered = risk_order()
+    risk_rank = {b["slug"]: i for i, b in enumerate(ordered)}
+    counts = {g: sum(1 for b in BUILDERS if GROUP_OF[b["category"]] == g) for g, _ in GROUPS[1:]}
+    chips = [f'<button type="button" class="chip" data-group="all" aria-pressed="true">All <span class="n">{len(BUILDERS)}</span></button>']
+    for g, label in GROUPS[1:]:
+        alert = " alert" if g == "shutdown" else ""
+        dot = '<i class="pulse" aria-hidden="true"></i>' if g == "shutdown" else ""
+        chips.append(f'<button type="button" class="chip{alert}" data-group="{g}" aria-pressed="false">{dot}{esc(label)} '
+                     f'<span class="n">({counts[g]})</span></button>')
     rows = []
-    for i, b in enumerate(ordered, 1):
+    for b in ordered:
         search = " ".join([b["name"], b["verdict"], b["summary"], b["category"], b["grade"], b["status"]]).lower()
-        diff_cls = " urgent" if b["export_difficulty"] in ("Urgent", "Closed") else ""
         shut = " shut" if is_shutdown(b) else ""
-        sub = b["category"]
-        if b["shutdown_date"]:
-            sub = f'{b["status"].title()}: {fmt_date(b["shutdown_date"])}'
-        guide = (f' <a href="/escape/{b["slug"]}/">Shutdown escape guide</a>'
-                 if b["slug"] in GUIDES else "")
+        guide = (f'<a href="/escape/{b["slug"]}/">Shutdown escape guide</a>' if b["slug"] in GUIDES else "")
         dest = DESTS[b["recommended_exit"]]
-        rows.append(f"""<li class="sb-row{shut}" data-name="{esc(b['name'].lower())}" data-score="{b['score']}" data-cat="{esc(b['category'])}" data-search="{esc(search)}">
-<button type="button" class="sb-btn" aria-expanded="false" aria-controls="rb-{b['slug']}">
-<span class="sb-rank">{i:02d}</span>
-<span><span class="sb-name">{esc(b['name'])}</span><span class="sb-sub">{esc(sub)}</span></span>
-{grade_badge(b['grade'])}
-<span class="sb-score">{meter(b['score'], 100, gclass(b['grade']))}<b>{b['score']}</b></span>
-<span class="sb-diff{diff_cls}">{esc(b['export_difficulty'])}</span>
-<span class="sb-chev">Rubric +</span>
-</button>
-<a class="sb-link" href="/builders/{b['slug']}/"><span class="full">Full </span>Report Card</a>
+        rows.append(f"""<li class="sb-row{shut}" data-name="{esc(b['name'].lower())}" data-score="{b['score']}" data-risk="{risk_rank[b['slug']]}" data-group="{GROUP_OF[b['category']]}" data-search="{esc(search)}">
+<div class="sb-main">
+<div class="sb-id">{mark_svg(b)}<div class="sb-idt"><span class="sb-name">{esc(b['name'])}</span><span class="sb-tags">{status_badge(b) if is_shutdown(b) else '<span class="catpill">' + esc(b['category']) + '</span>'}</span></div></div>
+<div class="sb-rub">{seg_bar(b)}</div>
+<div class="sb-grade">{grade_badge(b['grade'])}</div>
+<div class="sb-score">{b['score']}<small>/100</small></div>
+<div class="sb-exp"><span class="exp e-{diff_tone(b['export_difficulty'])}">{esc(b['export_difficulty'])}</span></div>
+<div class="sb-act"><button type="button" class="sb-inspect" aria-expanded="false" aria-controls="rb-{b['slug']}"><span class="lab">Inspect Rubric</span>{ICON_CHEV}</button><a class="sb-rc" href="/builders/{b['slug']}/">Report Card<span class="sb-rc-full"> &#8594;</span></a></div>
+</div>
 <div class="sb-detail" id="rb-{b['slug']}" hidden>
-<p>{esc(b['verdict'])}</p>
+<p class="verdict">{esc(b['verdict'])}</p>
 {rubric_mini(b)}
-<div class="links"><a href="/builders/{b['slug']}/">Full Report Card</a>{guide} <a href="/escape/?b={b['slug']}#triage">60-second exit triage</a> <span class="muted">Best exit: {esc(dest['name'])} ({esc(dest['grade'])})</span></div>
+<div class="links"><a href="/builders/{b['slug']}/">Full report card</a>{guide}<a href="/escape/?b={b['slug']}#triage">60-second exit triage</a><span class="muted">Best exit: {esc(dest['name'])} ({esc(dest['grade'])})</span></div>
 </div>
 </li>""")
-    return f"""<section class="sb" id="scoreboard" aria-labelledby="sb-title">
-<div class="wrap">
-<div class="sb-head"><h2 id="sb-title">The Lock-In Index Scoreboard</h2><p class="small muted mono">Verified {esc(fmt_date(VERIFIED))}</p></div>
+    return f"""<section class="sb-wrap" id="scoreboard" aria-labelledby="sb-title"><div class="wrap">
+<div class="sec-head"><div><p class="eyebrow">Lock-In Index &#183; Verified {esc(fmt_date(VERIFIED))}</p><h2 id="sb-title">Ownership Scoreboard</h2></div>
+<p>Shutdowns and AI builders first. Open benchmarks sit last as the reference baseline.</p></div>
 <div class="sb-tools">
-<input id="sb-q" type="search" placeholder="Search builders or verdicts (try: password, GitHub)" aria-label="Search builders by name or verdict" autocomplete="off">
-<select id="sb-sort" aria-label="Sort builders">
-<option value="score">Ownership Score: High-Low</option>
-<option value="risk">Highest Lock-In Risk First</option>
-<option value="alpha">Alphabetical</option>
+<label class="search"><span class="vh">Search builders</span>{ICON_SEARCH}<input id="sb-q" class="input" type="search" placeholder="Search platforms or verdicts (try: password, GitHub)" autocomplete="off"></label>
+<select id="sb-sort" class="select" aria-label="Sort builders">
+<option value="risk" selected>AI &amp; Risk First</option>
+<option value="low">Score: Low to High</option>
+<option value="high">Score: High to Low</option>
+<option value="alpha">Name A-Z</option>
 </select>
 </div>
-<div class="pills" role="group" aria-label="Filter by category">{''.join(pills)}</div>
-<div class="sb-cols" aria-hidden="true"><span>#</span><span>Builder</span><span>Grade</span><span>Ownership Score</span><span>Export</span><span>Rubric</span></div>
+<div class="chips" role="group" aria-label="Filter by category">{''.join(chips)}</div>
+{seg_legend()}
+<div class="sb">
+<div class="sb-cols" aria-hidden="true"><span>Platform</span><span>Rubric</span><span>Grade</span><span>Score</span><span>Export</span><span></span></div>
 <ol class="sb-list">
 {''.join(rows)}
 </ol>
-<div class="sb-empty" hidden>No builder matches that search. Try a platform name, or a word like "export" or "GitHub".</div>
-<div class="sb-foot"><span id="sb-count">{len(BUILDERS)} of {len(BUILDERS)} builders</span><span>Tap any row for the 6-point rubric. <a href="/methodology/">How grades work</a></span></div>
+<div class="sb-empty" hidden>No platform matches that search. Try a name, or a word like "export" or "GitHub".</div>
 </div>
-</section>"""
+<div class="sb-foot"><span id="sb-count">Showing {len(BUILDERS)} of {len(BUILDERS)} platforms</span><span><a href="/methodology/">How grades are scored</a></span></div>
+</div></section>"""
 
 
 def pro_cta_box(b):
     sn = short_name(b)
-    return f"""<div class="aside-box dark">
-<p class="kicker">Path 2: hand it off</p>
-<h3>Need a Pro to Move Your {esc(sn)} Site?</h3>
-<p>Send one free triage request with your builder, deadline, and budget. It is matched to a verified Migration Pro who supports {esc(sn)}.</p>
-<div class="btn-row"><a class="btn inv" href="/pros/?builder={b['slug']}#match">Match me with a Migration Pro</a>
-<a class="btn ghost" href="/escape/?b={b['slug']}#triage">Run the 60-second triage</a></div>
+    return f"""<div class="side-dark">
+<p class="eyebrow">Senior carve-out desk</p>
+<h3>Need a pro to move your {esc(sn)} app?</h3>
+<p>One free triage request with your builder, deadline, and budget. Matched to a vetted senior engineer who handles {esc(sn)} exits and commits to a cutover plan.</p>
+<div class="btn-row"><a class="btn btn-primary btn-block" href="/pros/?builder={b['slug']}#match">Match me with a Migration Pro</a>
+<a class="btn btn-glass btn-block" href="/escape/?b={b['slug']}#triage">Run the 60-second triage</a></div>
 </div>"""
 
 
 def dest_box(b):
     d = DESTS[b["recommended_exit"]]
-    return f"""<div class="aside-box">
-<p class="kicker">Path 1: move it yourself</p>
-<h3>Recommended A-Rated Destination</h3>
+    return f"""<div class="card">
+<p class="eyebrow">Move it yourself</p>
+<h3>Recommended destination</h3>
 <div class="dest-line">{grade_badge(d['grade'])}<b>{esc(d['name'])}</b></div>
 <p>{esc(d['tagline'])}.</p>
-{ext(d['url'], 'Go to ' + d['name'], 'btn block')}
+{ext(d['url'], 'Go to ' + d['name'], 'btn btn-line btn-block')}
 </div>"""
 
 
@@ -1017,12 +1517,48 @@ def sources_list(b):
 def keep_trap(b):
     keep = "".join(f"<li>{esc(x)}</li>" for x in b["what_you_keep"])
     trap = "".join(f"<li>{esc(x)}</li>" for x in b["what_stays_trapped"])
-    return (f'<div class="grid2"><div class="keep"><h3>What You Keep</h3><ul>{keep}</ul></div>'
-            f'<div class="trap"><h3>What Stays Trapped</h3><ul>{trap}</ul></div></div>')
+    return (f'<div class="kt"><div class="card keep"><h3>What You Keep</h3><ul>{keep}</ul></div>'
+            f'<div class="card trap"><h3>What Stays Trapped</h3><ul>{trap}</ul></div></div>')
 
 
 def steps_list(b):
     return '<ol class="steps">' + "".join(f"<li><span>{esc(s)}</span></li>" for s in b["escape_steps"]) + "</ol>"
+
+
+def builder_options():
+    opts = []
+    for c in CATEGORIES:
+        group = sorted([b for b in BUILDERS if b["category"] == c], key=lambda x: x["name"].lower())
+        opts.append(f'<optgroup label="{esc(c)}">' + "".join(
+            f'<option value="{b["slug"]}">{esc(b["name"])}</option>' for b in group) + "</optgroup>")
+    return "".join(opts)
+
+
+def watch_cards():
+    cards = []
+    for slug in GUIDE_ORDER:
+        b, g = BY_SLUG[slug], GUIDES[slug]
+        live = days_until(g["deadline"]) >= 0
+        pill = (f'<span class="cdpill light">{countdown(g["deadline"])} left</span>' if live
+                else '<span class="cdpill closed">Shut Down</span>')
+        cards.append(f"""<article class="card wcard{'' if live else ' closed'}">
+<div class="row">{mark_svg(b)}<h3>{esc(short_name(b))}</h3>{grade_badge(b['grade'])}</div>
+<div class="when">{esc(fmt_date(g['deadline']))}<small>{esc(g['event'])}</small></div>
+<div>{pill}</div>
+<p>{esc(b['summary'])}</p>
+<a class="go" href="/escape/{slug}/">{esc(short_name(b))} escape guide &#8594;</a>
+</article>""")
+    return '<div class="watch-cards">' + "".join(cards) + "</div>"
+
+
+def diagram_card():
+    return (f'<div class="card diagram-wrap">{exit_diagram()}'
+            '<div class="diagram-cap"><span>Same separation sequence used in enterprise IT divestitures</span>'
+            '<span>Locked runtime &#8594; audited carve-out &#8594; owned stack</span></div></div>')
+
+
+def df_count():
+    return sum(1 for b in BUILDERS if b["grade"] in ("D", "F"))
 
 
 # ----------------------------------------------------------------- pages
@@ -1030,56 +1566,54 @@ def steps_list(b):
 def build_home():
     n = len(BUILDERS)
     shut = [b for b in BUILDERS if is_shutdown(b)]
-    df = sum(1 for b in BUILDERS if b["grade"] in ("D", "F"))
-    hero = f"""<div class="hero"><div class="wrap">
-<p class="kicker">The Lock-In Index &middot; {n} builders graded<span class="hide-m"> &middot; Verified {esc(fmt_date(VERIFIED))}</span></p>
-<h1>Can you take your app with you when you leave?</h1>
-<p class="dek">Ownership grades for {n} AI website and app builders on code, data, auth, DNS, self-hosting, and cancellation. <b>{df} earn a D or F. {len(shut)} are shutting down or already gone.</b></p>
-<div class="paths">
-<a href="#destinations"><span><span class="q">Moving it yourself?</span><span class="a">Compare A-rated open stacks</span></span><span class="arr" aria-hidden="true">&darr;</span></a>
-<a class="pro" href="/pros/"><span><span class="q">Need a pro to move it?</span><span class="a">Hire a Migration Pro</span></span><span class="arr" aria-hidden="true">&rarr;</span></a>
-</div>
-</div></div>"""
-
-    cards = []
+    df = df_count()
+    watch = []
     for slug in GUIDE_ORDER:
         b, g = BY_SLUG[slug], GUIDES[slug]
-        if days_until(g["deadline"]) >= 0:
-            when_sub = f'{esc(g["event"])} &middot; {countdown(g["deadline"])} left'
-        else:
-            when_sub = f'{esc(g["event"])} &middot; window closed'
-        cards.append(f"""<article>
-<div>{status_badge(b)} {grade_badge(b['grade'])}</div>
-<h3>{esc(short_name(b))}</h3>
-<div class="when">{esc(fmt_date(g['deadline']))}<small>{when_sub}</small></div>
-<p>{esc(b['summary'])}</p>
-<a class="go" href="/escape/{slug}/">{esc(short_name(b))} escape guide &rarr;</a>
-</article>""")
-    spotlight = f"""<section id="shutdown-watch" class="rule-top"><div class="wrap">
-<div class="sec-head"><h2>Shutdown Watch</h2><p class="small"><a href="/escape/">All deadlines and exit triage</a></p></div>
-<div class="spot">{''.join(cards)}</div>
-</div></section>"""
+        live = days_until(g["deadline"]) >= 0
+        pill = (f'<span class="cdpill">{countdown(g["deadline"])}</span>' if live
+                else '<span class="cdpill closed">Shut Down</span>')
+        watch.append(f'<a class="glass" href="/escape/{slug}/">{mark_svg(b)}<span class="t"><b>{esc(short_name(b))}</b>'
+                     f'<span>{esc(g["event"])} {esc(fmt_date(g["deadline"]))}</span></span>{pill}</a>')
+    hero = f"""<div class="band"><div class="wrap hero"><div class="hero-grid">
+<div>
+<p class="pillbadge"><span>Enterprise IT carve-out rubric</span><span class="bar" aria-hidden="true"></span><span>{n} platforms audited</span></p>
+<h1>Know what you actually own before your AI builder locks you in or shuts down.</h1>
+<p class="lead">Every platform is graded the way an M&amp;A IT divestiture separates a business unit: who holds the source code, the data, the identity layer, the DNS, and the contract exit terms. <b>{df} of {n} earn a D or F. {len(shut)} are shutting down or already gone.</b></p>
+<div class="btn-row"><a class="btn btn-primary" href="/escape/#triage">Run 60-Second Exit Triage <span class="arr" aria-hidden="true">&#8594;</span></a><a class="btn btn-glass" href="/escape/">View Shutdown Watch</a></div>
+<div class="stats3">
+<div><b>{n}</b><span>Platforms verified</span></div>
+<div><b>{len(RUBRIC)}-pt</b><span>Ownership rubric</span></div>
+<div><b class="red">{len(shut)}</b><span>Active shutdowns</span></div>
+</div>
+</div>
+<div>
+<figure class="glass chart-card"><div class="chart-head"><h2>Lock-In Spectrum</h2><span>{n} platforms &#183; {esc(fmt_date(VERIFIED))}</span></div>
+{spectrum_svg()}
+</figure>
+<div class="watch">{''.join(watch)}</div>
+</div>
+</div></div></div>"""
 
     dests = []
     for key, d in DESTS.items():
         if not d["grade"].startswith("A"):
             continue
-        dests.append(f'<a href="{esc(d["url"])}" target="_blank" rel="noopener"><span class="row"><b>{esc(d["name"])}</b>{grade_badge(d["grade"])}</span><span class="t">{esc(d["tagline"])}</span></a>')
-    dest_sec = f"""<section id="destinations" class="rule-top"><div class="wrap">
-<div class="sec-head"><h2>A-Rated Open Stacks to Move To</h2><p class="small muted">Recommended exits on every report card</p></div>
+        dests.append(f'<a class="card" href="{esc(d["url"])}" target="_blank" rel="noopener"><span class="row"><b>{esc(d["name"])}</b>{grade_badge(d["grade"])}</span><span class="t">{esc(d["tagline"])}</span></a>')
+    dest_sec = f"""<section id="destinations" class="sec"><div class="wrap">
+<div class="sec-head"><div><p class="eyebrow">Target state</p><h2>A-rated stacks to land on</h2></div><p>The recommended exits on every report card. Each one keeps code, data, and DNS in your name.</p></div>
 <div class="dests">{''.join(dests)}</div>
-<div class="btn-row" style="margin-top:16px"><a class="btn" href="/escape/">Find my exit in 60 seconds</a><a class="btn ghost" href="/pros/">Or hire a Migration Pro</a></div>
 </div></section>"""
 
     weights = "".join(
-        f'<tr><td>{esc(lab)}</td><td class="num">{mx}</td><td class="muted">{esc(q)}</td></tr>'
+        f'<tr><td data-l="Category"><b>{esc(lab)}</b></td><td class="num" data-l="Points">{mx}</td><td class="muted" data-l="Check">{esc(q)}</td></tr>'
         for _, lab, mx, q in RUBRIC)
-    method = f"""<section class="rule-top"><div class="wrap">
-<div class="sec-head"><h2>Six questions, 100 points</h2><p class="small"><a href="/methodology/">Full methodology</a></p></div>
-<div class="ledger-scroll"><table class="ledger"><thead><tr><th>Rubric category</th><th class="num">Points</th><th>What we check</th></tr></thead><tbody>{weights}</tbody></table></div>
+    method = f"""<section class="sec"><div class="wrap">
+<div class="sec-head"><div><p class="eyebrow">Rubric</p><h2>Six separation tests, 100 points</h2></div><p><a href="/methodology/">Full methodology &#8594;</a></p></div>
+<div class="card tbl-card"><table class="tbl stack"><thead><tr><th>Category</th><th class="num">Points</th><th>What we check</th></tr></thead><tbody>{weights}</tbody></table></div>
 </div></section>"""
 
-    body = hero + scoreboard() + spotlight + dest_sec + method
+    body = hero + scoreboard() + dest_sec + method
     desc = (f"Independent ownership grades for {n} AI website and app builders: code export, database, auth, DNS, "
             "self-hosting, and cancellation. Shutdown deadlines for Rocket.new, Anything, and Mocha.")
     ld = [
@@ -1107,27 +1641,27 @@ def build_builder(b):
     rub = []
     for key, label, mx, _ in RUBRIC:
         r = b["rubric"][key]
-        rub.append(f"""<li><div class="cat">{esc(label)}<small>/{mx} points</small></div>
+        rub.append(f"""<li><div class="cat">{esc(label)}<small>{mx} points</small></div>
 <div class="bar"><div class="lab">{esc(r['label'])}</div>{meter(r['score'], r['max'])}</div>
 <div class="pts">{r['score']}<small>/{r['max']}</small></div>
 <p class="det">{esc(r['detail'])}</p></li>""")
     rub.append(f'<li class="total"><div class="cat">Ownership Score<small>sum of six categories</small></div>'
-               f'<div class="bar">{meter(total, 100, gclass(b["grade"]))}</div><div class="pts">{total}<small>/100</small></div></li>')
+               f'<div class="bar">{meter(total, 100, tone(b["grade"]))}</div><div class="pts">{total}<small>/100</small></div></li>')
 
     alert = ""
     if b["slug"] in GUIDES:
         g = GUIDES[b["slug"]]
-        left = (f' &middot; {countdown(g["deadline"])} left' if days_until(g["deadline"]) >= 0 else "")
+        left = (f' &#183; {countdown(g["deadline"])} left' if days_until(g["deadline"]) >= 0 else "")
         alert = (f'<div class="alertbar"><span class="mono">{esc(g["event"])}: {esc(fmt_date(g["deadline"]))}{left}</span>'
-                 f'<a href="/escape/{b["slug"]}/">Open the {esc(sn)} escape guide</a></div>')
+                 f'<a href="/escape/{b["slug"]}/">Open the {esc(sn)} escape guide &#8594;</a></div>')
 
     related = sorted([x for x in BUILDERS if x["category"] == b["category"] and x["slug"] != b["slug"]],
                      key=lambda x: -x["score"])
     rel_html = ""
     if related:
-        rel_html = '<div class="aside-box"><p class="kicker">Also in ' + esc(b["category"]) + '</p><ul class="related">' + "".join(
-            f'<li><a href="/builders/{x["slug"]}/"><span>{esc(x["name"])}</span>{grade_badge(x["grade"])}<span class="s">{x["score"]}</span></a></li>'
-            for x in related) + "</ul></div>"
+        rel_html = ('<div class="card"><p class="eyebrow">Also in ' + esc(b["category"]) + '</p><ul class="related">' + "".join(
+            f'<li><a href="/builders/{x["slug"]}/">{mark_svg(x, 24)}<span>{esc(x["name"])}</span>{grade_badge(x["grade"])}<span class="s">{x["score"]}</span></a></li>'
+            for x in related) + "</ul></div>")
 
     faqs = [
         (f"What is {sn}'s ownership grade?",
@@ -1143,38 +1677,42 @@ def build_builder(b):
     if b["shutdown_date"]:
         faqs.insert(1, (f"When does {sn} shut down?", b["summary"]))
     faq_html = "".join(f"<details><summary>{esc(q)}</summary><p>{esc(a)}</p></details>" for q, a in faqs)
+    seglab = "".join(f"<span>{esc(RUBRIC_SHORT[k])}</span>" for k, *_ in RUBRIC)
 
-    body = f"""<div class="wrap">
-{crumbs([('Index', '/'), (b['category'], '/#scoreboard'), (sn, path)])}
-<header class="rc-head">
+    hero = f"""<div class="band"><div class="wrap phero">
+{crumbs([('Scoreboard', '/'), (b['category'], '/#scoreboard'), (sn, path)])}
+<div class="rc-hero">
 <div>
-<p class="kicker">{esc(b['category'])} &middot; Report Card</p>
+<div class="rc-id">{mark_svg(b, 52)}<div class="tags">{'' if is_shutdown(b) else '<span class="catpill">' + esc(b['category']) + '</span>'}{status_badge(b, always=True)}</div></div>
+<p class="eyebrow">Ownership Report Card</p>
 <h1>{esc(b['name'])}</h1>
 <p class="verdict">{esc(b['verdict'])}</p>
-<div class="facts"><span>Ownership Score <b>{b['score']}/100</b></span><span>Status {status_badge(b)}</span><span>Export difficulty <b>{esc(b['export_difficulty'])}</b></span><span>Verified <b>{esc(b['verified_date'])}</b></span></div>
 {alert}
 </div>
-<div class="stamp {gclass(b['grade'])}" aria-label="Grade {esc(b['grade'])}, {b['score']} out of 100">
-<span class="k">Lock-In Grade</span>
-<span class="letter">{esc(b['grade'])}</span>
-<span class="sc">{b['score']}<small>/100</small></span>
+<div class="glass scorebox" aria-label="Grade {esc(b['grade'])}, {b['score']} out of 100">
+<div class="top">{grade_badge(b['grade'], 'grade-lg')}<div><span class="lbl">Ownership Score</span><div class="sc">{b['score']}<small>/100</small></div></div></div>
+{seg_bar(b, big=True)}
+<div class="seglab" aria-hidden="true">{seglab}</div>
+<dl><dt>Export difficulty</dt><dd>{esc(b['export_difficulty'])}</dd><dt>Status</dt><dd>{esc(b['status'].title())}</dd><dt>Verified</dt><dd><time datetime="{esc(b['verified_date'])}">{esc(b['verified_date'])}</time></dd></dl>
 </div>
-</header>
-<div class="grid-main" style="margin-top:26px">
+</div>
+</div></div>"""
+
+    body = f"""{hero}
+<div class="wrap layout">
 <div>
-<section style="padding-top:0"><div class="sec-head"><h2>6-Point Ownership Scorecard</h2><p class="small"><a href="/methodology/">Rubric</a></p></div>
-<ol class="rubric">{''.join(rub)}</ol></section>
-<section style="padding-top:6px"><div class="sec-head"><h2>The Ledger</h2></div>{keep_trap(b)}</section>
-<section style="padding-top:6px"><div class="sec-head"><h2>Step-by-Step Escape Checklist</h2></div>{steps_list(b)}</section>
-<section style="padding-top:6px"><div class="sec-head"><h2>Verified Official Sources</h2><p class="small mono muted">Checked {esc(b['verified_date'])}</p></div>{sources_list(b)}</section>
-<section class="faq" style="padding-top:6px"><div class="sec-head"><h2>{esc(sn)} Ownership Questions</h2></div>{faq_html}</section>
+{keep_trap(b)}
+<div class="card card-pad"><div class="card-h"><h2>6-Point Ownership Rubric</h2><p><a href="/methodology/">How it is scored</a></p></div>
+<ol class="rubric">{''.join(rub)}</ol></div>
+<div class="card card-pad"><div class="card-h"><h2>Escape checklist</h2><p>Run in order</p></div>{steps_list(b)}</div>
+<div class="card card-pad"><div class="card-h"><h2>Verified official sources</h2><p class="mono">Checked {esc(b['verified_date'])}</p></div>{sources_list(b)}</div>
+<div class="card card-pad faq"><div class="card-h"><h2>{esc(sn)} ownership questions</h2></div>{faq_html}</div>
 </div>
 <aside>
-{dest_box(b)}
 {pro_cta_box(b)}
+{dest_box(b)}
 {rel_html}
 </aside>
-</div>
 </div>"""
     title = f"{sn} Lock-In Grade: {b['grade']} ({b['score']}/100) and Exit Guide | LockInIndex"
     desc = f"{sn} ownership grade {b['grade']} ({b['score']}/100). {b['summary']} What you keep, what stays trapped, and how to leave."
@@ -1195,6 +1733,25 @@ def build_builder(b):
     write(path, page(path, title, desc, body, ld, og_type="article"))
 
 
+PLAYBOOKS = [
+    ("Workstream 01", "Source of record", [
+        "Push every export to a private GitHub repo you own before touching anything else.",
+        "Tag the last known-good build so a rollback target exists.",
+        "Inventory proprietary SDK calls and platform-only components that need replacement.",
+    ]),
+    ("Workstream 02", "Data and identity separation", [
+        "Take a full SQL or CSV dump of every table plus uploaded files, then verify row counts.",
+        "Confirm whether password hashes export. If not, plan a forced reset with user comms.",
+        "Re-register OAuth apps, API keys, and webhooks under accounts you control.",
+    ]),
+    ("Workstream 03", "Cutover and Day 1", [
+        "Lower DNS TTL 48 hours ahead, then repoint records during a quiet window.",
+        "Run old and new stacks in parallel until logins, payments, and email are confirmed.",
+        "Keep the source platform account open until the cutover is signed off.",
+    ]),
+]
+
+
 def build_escape_hub():
     path = "/escape/"
     rows = [
@@ -1208,45 +1765,47 @@ def build_escape_hub():
         b = BY_SLUG[slug]
         past = days_until(iso) < 0
         left = '<span class="muted">Closed</span>' if past else countdown(iso)
-        trs.append(f'<tr class="{"past" if past else ""}"><td><a href="/builders/{slug}/"><b>{esc(short_name(b))}</b></a></td>'
-                   f'<td>{esc(ev)}</td><td class="date">{esc(fmt_date(iso))}</td><td class="num">{left}</td>'
-                   f'<td><a href="/escape/{slug}/">Escape guide</a></td></tr>')
+        trs.append(f'<tr class="{"past" if past else ""}"><td data-l="Platform"><a href="/builders/{slug}/"><b>{esc(short_name(b))}</b></a></td>'
+                   f'<td data-l="Event">{esc(ev)}</td><td class="date" data-l="Date">{esc(fmt_date(iso))}</td><td class="num" data-l="Left">{left}</td>'
+                   f'<td data-l="Guide"><a href="/escape/{slug}/">Escape guide</a></td></tr>')
 
-    opts = []
-    for c in CATEGORIES:
-        group = sorted([b for b in BUILDERS if b["category"] == c], key=lambda x: x["name"].lower())
-        opts.append(f'<optgroup label="{esc(c)}">' + "".join(
-            f'<option value="{b["slug"]}">{esc(b["name"])}</option>' for b in group) + "</optgroup>")
+    pb = "".join(f'<div class="card"><p class="eyebrow">{esc(k)}</p><h3>{esc(t)}</h3><ul>'
+                 + "".join(f"<li>{esc(x)}</li>" for x in items) + "</ul></div>" for k, t, items in PLAYBOOKS)
+    nxt = min((GUIDES[s]["deadline"] for s in GUIDE_ORDER if days_until(GUIDES[s]["deadline"]) >= 0))
+    tel = telemetry([("Next deadline", esc(fmt_date(nxt)), "red"), ("Days left", countdown(nxt), "red"),
+                     ("On Shutdown Watch", str(len(GUIDE_ORDER)), ""), ("Platforms in triage", str(len(BUILDERS)), "")])
+    hero = phero([("Scoreboard", "/"), ("Escape Hub", path)], f"Escape Hub &#183; Verified {esc(fmt_date(VERIFIED))}",
+                 "Get your app out before the deadline.",
+                 f"Two AI builders shut off hosting in the next {days_until('2027-01-04')} days. Pick your platform for the trapped-data warning, the first three exit steps, and an A-rated place to land.",
+                 '<div class="btn-row"><a class="btn btn-primary" href="#triage">Start the triage &#8594;</a><a class="btn btn-glass" href="/pros/#match">Hand it to a Migration Pro</a></div>' + tel)
 
-    glinks = []
-    for slug in GUIDE_ORDER:
-        b, g = BY_SLUG[slug], GUIDES[slug]
-        left = (f'{countdown(g["deadline"])} left' if days_until(g["deadline"]) >= 0 else "Window closed: recovery steps")
-        glinks.append(f'<a href="/escape/{slug}/"><b>{esc(short_name(b))} escape guide</b>'
-                      f'<span>{esc(g["event"])} {esc(fmt_date(g["deadline"]))} &middot; {left}</span></a>')
-
-    body = f"""<div class="wrap">
-<header class="page-head">
-<p class="kicker">Emergency Escape &middot; Verified {esc(fmt_date(VERIFIED))}</p>
-<h1>Get your app out before the deadline.</h1>
-<p class="dek">Two AI builders shut off hosting in the next {days_until('2027-01-04')} days. Pick your builder for the trapped-data warning, the first three exit steps, and an A-rated place to land.</p>
-</header>
-<section style="padding-top:22px" id="deadlines"><div class="sec-head"><h2>Active Shutdown Deadlines</h2><p class="small mono muted">Days left update live</p></div>
-<div class="ledger-scroll"><table class="ledger"><thead><tr><th>Platform</th><th>What happens</th><th>Date</th><th class="num">Left</th><th>Guide</th></tr></thead><tbody>{''.join(trs)}</tbody></table></div>
-</section>
-<section id="triage" style="padding-top:6px"><div class="sec-head"><h2>60-Second Exit Triage</h2><p class="small muted">All {len(BUILDERS)} graded builders</p></div>
-<div class="triage">
-<div class="triage-in"><label for="tri-pick">Which builder is your app on?</label>
-<select id="tri-pick"><option value="">Choose a builder</option>{''.join(opts)}</select></div>
-<div id="tri-empty" class="tri-empty">Pick a builder to see its grade, what stays trapped, and the first three steps out.</div>
+    body = f"""{hero}
+<section class="sec tight" id="shutdown-watch"><div class="wrap">
+<div class="sec-head"><div><p class="eyebrow">Shutdown Watch</p><h2>Active shutdowns</h2></div><p>Days left update live in your browser.</p></div>
+{watch_cards()}
+</div></section>
+<section class="sec tight" id="triage"><div class="wrap">
+<div class="sec-head"><div><p class="eyebrow">Exit triage</p><h2>60-Second Exit Triage</h2></div><p>All {len(BUILDERS)} graded platforms. Grade, trapped assets, first three steps, and a landing zone.</p></div>
+<div class="card triage" id="triage-tool">
+<div class="tri-in"><label for="tri-pick">Which platform is your app on?</label>
+<select id="tri-pick" class="select"><option value="">Choose a platform</option>{builder_options()}</select></div>
+<div id="tri-empty" class="tri-empty">Pick a platform to see its grade, what stays trapped, and the first three steps out.</div>
 <div id="tri-out" class="tri-out" hidden aria-live="polite"></div>
 </div>
-</section>
-<section style="padding-top:6px"><div class="sec-head"><h2>Shutdown Escape Guides</h2></div>
-<div class="guide-links">{''.join(glinks)}</div>
-<div class="btn-row" style="margin-top:16px"><a class="btn" href="/pros/#match">Match me with a Migration Pro</a><a class="btn ghost" href="/#scoreboard">Compare all grades</a></div>
-</section>
-</div>
+</div></section>
+<section class="sec tight" id="architecture"><div class="wrap">
+<div class="sec-head"><div><p class="eyebrow">Exit architecture</p><h2>How a carve-out actually runs</h2></div><p>Every migration follows the same three stages, whether it is a business unit leaving a parent company or an app leaving a builder.</p></div>
+{diagram_card()}
+</div></section>
+<section class="sec tight" id="playbooks"><div class="wrap">
+<div class="sec-head"><div><p class="eyebrow">Migration playbooks</p><h2>The three workstreams</h2></div></div>
+<div class="playbooks">{pb}</div>
+</div></section>
+<section class="sec tight" id="deadlines"><div class="wrap">
+<div class="sec-head"><div><p class="eyebrow">Ledger</p><h2>Every shutdown date</h2></div></div>
+<div class="card tbl-card"><table class="tbl stack"><thead><tr><th>Platform</th><th>What happens</th><th>Date</th><th class="num">Left</th><th>Guide</th></tr></thead><tbody>{''.join(trs)}</tbody></table></div>
+<div class="btn-row" style="margin-top:18px"><a class="btn btn-primary" href="/pros/#match">Match me with a Migration Pro</a><a class="btn btn-line" href="/#scoreboard">Compare all grades</a></div>
+</div></section>
 {data_script('lii-builders', [builder_payload(b) for b in BUILDERS])}"""
     desc = ("Shutdown deadlines for Rocket.new (Dec 31, 2026), Anything (Jan 4 and Mar 4, 2027), and Mocha, plus a "
             "60-second exit triage for 25 AI app and website builders.")
@@ -1262,52 +1821,47 @@ def build_guide(slug):
     path = f"/escape/{slug}/"
     tl = []
     for iso, ev in g["timeline"]:
-        hot = " hot" if days_until(iso) >= 0 else ""
-        status = f' &middot; {countdown(iso)} left' if days_until(iso) >= 0 else " &middot; passed"
-        tl.append(f'<li class="{hot.strip()}"><span class="d">{esc(fmt_date(iso))}{status}</span>{esc(ev)}</li>')
+        hot = "hot" if days_until(iso) >= 0 else ""
+        status = f' &#183; {countdown(iso)} left' if days_until(iso) >= 0 else " &#183; passed"
+        tl.append(f'<li class="{hot}"><span class="d">{esc(fmt_date(iso))}{status}</span>{esc(ev)}</li>')
 
     future = [(iso, ev) for iso, ev in g["timeline"] if days_until(iso) >= 0]
     if future:
         nxt = future[0][0]
-        clock = (f'<div><span class="k">Next deadline</span><span class="v red">{esc(fmt_date(nxt))}</span></div>'
-                 f'<div><span class="k">Days left</span><span class="v red">{countdown(nxt)}</span></div>')
+        cells = [("Next deadline", esc(fmt_date(nxt)), "red"), ("Days left", countdown(nxt), "red")]
     else:
-        clock = (f'<div><span class="k">Shut down</span><span class="v red">{esc(fmt_date(g["deadline"]))}</span></div>')
-    clock += (f'<div><span class="k">Ownership grade</span><span class="v">{esc(b["grade"])} &middot; {b["score"]}/100</span></div>'
-              f'<div><span class="k">Status</span><span class="v" style="font-size:18px">{esc(b["status"])}</span></div>')
+        cells = [("Shut down", esc(fmt_date(g["deadline"])), "red")]
+    cells += [("Ownership grade", f'{esc(b["grade"])} &#183; {b["score"]}/100', ""), ("Status", esc(b["status"]), "sm")]
 
     extra = ""
     if slug == "mocha":
-        extra = f"""<div class="alertbar"><span>Moved your Mocha app to Anything? Anything hosting ends {esc(fmt_date('2027-01-04'))} ({countdown('2027-01-04')} left) and unexported projects are deleted {esc(fmt_date('2027-03-04'))}.</span><a href="/escape/anything/">Open the Anything escape guide</a></div>"""
+        extra = f"""<div class="alertbar"><span>Moved your Mocha app to Anything? Anything hosting ends {esc(fmt_date('2027-01-04'))} ({countdown('2027-01-04')} left) and unexported projects are deleted {esc(fmt_date('2027-03-04'))}.</span><a href="/escape/anything/">Open the Anything escape guide &#8594;</a></div>"""
 
-    body = f"""<div class="wrap">
-{crumbs([('Index', '/'), ('Emergency Escape', '/escape/'), (sn, path)])}
-<header class="page-head" style="padding-top:12px">
-<p class="kicker">Shutdown Escape Guide &middot; Verified {esc(fmt_date(b['verified_date']))}</p>
-<h1>{esc(g['h1'])}</h1>
-<p class="dek">{esc(b['verdict'])}</p>
-<div class="bigclock">{clock}</div>
-{extra}
-</header>
-<div class="grid-main" style="margin-top:26px">
+    hero = phero([("Scoreboard", "/"), ("Escape Hub", "/escape/"), (sn, path)],
+                 f"Shutdown escape guide &#183; Verified {esc(fmt_date(b['verified_date']))}",
+                 esc(g["h1"]), esc(b["verdict"]), telemetry(cells) + extra)
+
+    others = "".join(f'<li><a href="/escape/{s}/">{mark_svg(BY_SLUG[s], 24)}<span>{esc(short_name(BY_SLUG[s]))}</span><span></span><span class="s">{esc(fmt_date(GUIDES[s]["deadline"]))}</span></a></li>'
+                     for s in GUIDE_ORDER if s != slug)
+    body = f"""{hero}
+<div class="wrap layout">
 <div>
-<section style="padding-top:0"><div class="sec-head"><h2>Priority Backup Steps</h2><p class="small muted">Do these in order</p></div>{steps_list(b)}</section>
-<section style="padding-top:6px"><div class="sec-head"><h2>Shutdown Timeline</h2></div><ol class="timeline">{''.join(tl)}</ol></section>
-<section style="padding-top:6px"><div class="sec-head"><h2>What You Keep, What Stays Trapped</h2></div>{keep_trap(b)}</section>
-<section style="padding-top:6px"><div class="sec-head"><h2>Sources</h2><p class="small mono muted">Checked {esc(b['verified_date'])}</p></div>{sources_list(b)}
-<p class="small" style="margin-top:12px"><a href="/builders/{slug}/">Full {esc(sn)} report card with the 6-point rubric</a></p></section>
+<div class="card card-pad"><div class="card-h"><h2>Priority backup steps</h2><p>Do these in order</p></div>{steps_list(b)}</div>
+<div class="card card-pad"><div class="card-h"><h2>Shutdown timeline</h2></div><ol class="timeline">{''.join(tl)}</ol></div>
+<div style="margin-top:18px">{keep_trap(b)}</div>
+<div class="card card-pad"><div class="card-h"><h2>Sources</h2><p class="mono">Checked {esc(b['verified_date'])}</p></div>{sources_list(b)}
+<p class="small" style="margin:14px 0 0"><a href="/builders/{slug}/">Full {esc(sn)} report card with the 6-point rubric &#8594;</a></p></div>
 </div>
 <aside>
-<div class="aside-box dark">
-<p class="kicker">Migration Pro rescue</p>
-<h3>Out of time? Hand the move to a pro.</h3>
-<p>Send your project URL, deadline, and budget in one free triage request. It is matched to a verified Migration Pro who handles {esc(sn)} exits.</p>
-<div class="btn-row"><a class="btn inv" href="/pros/?builder={slug}#match">Match me with a Migration Pro</a></div>
+<div class="side-dark">
+<p class="eyebrow">Senior rescue desk</p>
+<h3>Out of time? Hand the cutover to a pro.</h3>
+<p>Send your project URL, deadline, and budget in one free triage request. Matched to a vetted senior engineer who handles {esc(sn)} exits.</p>
+<div class="btn-row"><a class="btn btn-primary btn-block" href="/pros/?builder={slug}#match">Match me with a Migration Pro</a></div>
 </div>
 {dest_box(b)}
-<div class="aside-box"><p class="kicker">Other shutdowns</p><ul class="related">{''.join(f'<li><a href="/escape/{s}/"><span>{esc(short_name(BY_SLUG[s]))}</span><span class="s">{esc(fmt_date(GUIDES[s]["deadline"]))}</span></a></li>' for s in GUIDE_ORDER if s != slug)}</ul></div>
+<div class="card"><p class="eyebrow">Other shutdowns</p><ul class="related">{others}</ul></div>
 </aside>
-</div>
 </div>"""
     title = f"{sn} Shutdown: {g['event']} {fmt_date(g['deadline'])}. Export and Escape Guide | LockInIndex"
     desc = f"{b['summary']} Priority backup steps, full timeline, sources, and Migration Pro help."
@@ -1321,30 +1875,32 @@ def build_guide(slug):
     write(path, page(path, title, desc, body, ld, active="/escape/", og_type="article"))
 
 
+DESK_STANDARDS = [
+    ("Vetted senior engineers", "Listed pros show real migration work on the stacks they claim: a case, a public repo, or a client reference. No generalist marketplaces."),
+    ("Clear SLA commitments", "Every listing states a first-response window and a written cutover plan before any work starts. Scope, timeline, and rollback are agreed up front."),
+    ("Day 1 cutover readiness", "The goal is a stack you own on Day 1: code in your GitHub, data in your database, DNS in your registrar. Not cheapest, best."),
+]
+
+
 def build_pros():
     path = "/pros/"
-    opts = []
-    for c in CATEGORIES:
-        group = sorted([b for b in BUILDERS if b["category"] == c], key=lambda x: x["name"].lower())
-        opts.append(f'<optgroup label="{esc(c)}">' + "".join(
-            f'<option value="{b["slug"]}">{esc(b["name"])}</option>' for b in group) + "</optgroup>")
     founding = STRIPE["founding_pro_monthly"]
-    body = f"""<div class="wrap">
-<header class="page-head">
-<p class="kicker">Migration Pros Directory</p>
-<h1>Get a verified pro to move your app off a closing or locked-in builder.</h1>
-<p class="dek">Tell us the builder, the deadline, and the budget. One free triage request, matched to a verified pro who supports that platform.</p>
-</header>
-<section style="padding-top:20px">
-<div class="notice"><div class="seal">Cohort<b>10</b>seats</div>
-<p><b>Founding Cohort Open.</b> The first 10 verified Migration Pros lock in {esc(founding['price'])} Founding Pricing. Listings publish only after verification, so you will not find placeholder agencies here.</p>
-<a class="btn ghost" href="/pros/get-listed/">Get Listed</a></div>
-</section>
-<section id="match" style="padding-top:4px"><div class="sec-head"><h2>Free Exit Triage: Match Me With a Migration Pro</h2></div>
-<form id="intake" class="form" novalidate>
+    desk = "".join(f'<div class="card"><span class="k">Standard {i:02d}</span><h3>{esc(t)}</h3><p>{esc(d)}</p></div>'
+                   for i, (t, d) in enumerate(DESK_STANDARDS, 1))
+    hero = phero([("Scoreboard", "/"), ("Migration Pros", path)], "Migration Pros &#183; Senior carve-out desk",
+                 "Senior engineers who move your app off a closing or locked-in builder.",
+                 "Tell us the platform, the deadline, and the budget. One free triage request, matched to a vetted senior engineer with a written cutover plan and a clear SLA.",
+                 '<div class="btn-row"><a class="btn btn-primary" href="#match">Request free triage &#8594;</a><a class="btn btn-glass" href="/pros/get-listed/">I rescue apps: get listed</a></div>')
+    body = f"""{hero}
+<section class="sec tight"><div class="wrap">
+<div class="desk">{desk}</div>
+</div></section>
+<section class="sec tight" id="match"><div class="wrap">
+<div class="sec-head"><div><p class="eyebrow">Free exit triage</p><h2>Match me with a Migration Pro</h2></div><p>Builds a pre-filled email to {EMAIL} plus a copyable summary, so the request is never lost.</p></div>
+<form id="intake" class="card form" novalidate>
 <div class="form-grid">
 <div class="field"><label for="in-builder">Current builder</label>
-<select id="in-builder" name="builder"><option value="">Not sure / other</option>{''.join(opts)}</select></div>
+<select id="in-builder" name="builder"><option value="">Not sure / other</option>{builder_options()}</select></div>
 <div class="field"><label for="in-url">Project URL</label>
 <input id="in-url" name="url" type="text" inputmode="url" placeholder="myapp.com or the builder share link" autocomplete="url"></div>
 <div class="field"><label for="in-deadline">Target deadline</label>
@@ -1357,21 +1913,25 @@ def build_pros():
 <textarea id="in-notes" name="notes" placeholder="What the app does, how many users, what has to keep working (logins, payments, domain), and anything already exported."></textarea>
 <span class="hint">Do not include passwords or API keys.</span></div>
 </div>
-<div class="btn-row"><button class="btn" type="submit">Build my triage request</button></div>
+<div class="btn-row"><button class="btn btn-primary" type="submit">Build my triage request</button></div>
 <div id="req-out" class="req-out" hidden>
-<p class="kicker">Your request summary</p>
-<p class="small">Your email app should open with this filled in. If it did not, copy the summary and send it to <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
-<textarea id="req-text" readonly aria-label="Request summary"></textarea>
-<div class="btn-row"><button type="button" class="btn" data-copy="req-text">Copy Request Summary</button><a id="req-mail" class="btn ghost" href="mailto:{EMAIL}">Open in email</a><span class="copied" aria-live="polite"></span></div>
+<p class="eyebrow">Your request summary</p>
+<p>Your email app should open with this filled in. If it did not, copy the summary and send it to <a href="mailto:{EMAIL}">{EMAIL}</a>.</p>
+<textarea id="req-text" class="codebox" readonly aria-label="Request summary"></textarea>
+<div class="btn-row" style="margin-top:12px"><button type="button" class="btn btn-dark" data-copy="req-text">Copy Request Summary</button><a id="req-mail" class="btn btn-line" href="mailto:{EMAIL}">Open in email</a><span class="copied" aria-live="polite"></span></div>
 </div>
 </form>
-</section>
-<section style="padding-top:6px">
-<div class="getlisted"><div><h2>Are you a developer or agency who rescues stuck apps? Get Listed.</h2>
+</div></section>
+<section class="sec tight"><div class="wrap">
+<div class="card notice"><div class="seal">Cohort<b>10</b>seats</div>
+<p><b>Founding cohort open.</b> The first 10 verified Migration Pros lock in {esc(founding['price'])} founding pricing. Listings publish only after verification, so there are no placeholder agencies here.</p>
+<a class="btn btn-line" href="/pros/get-listed/">Get Listed</a></div>
+</div></section>
+<section class="sec tight"><div class="wrap">
+<div class="band cta-band"><div><h2>Are you a developer or agency who rescues stuck apps?</h2>
 <p>Rocket.new, Anything, and Mocha users need exits on hard deadlines. Founding pros lock in {esc(founding['price'])}.</p></div>
-<a class="btn inv" href="/pros/get-listed/">Get Listed</a></div>
-</section>
-</div>
+<a class="btn btn-primary" href="/pros/get-listed/">Get Listed &#8594;</a></div>
+</div></section>
 {data_script('lii-builders', [builder_payload(b) for b in BUILDERS])}"""
     desc = ("Free exit triage for apps stuck on Rocket.new, Anything, Bubble, Lovable, Replit, Base44, and 19 other "
             "builders. Matched to verified Migration Pros.")
@@ -1389,80 +1949,84 @@ def build_get_listed():
     for s in focus:
         b = BY_SLUG[s]
         when = esc(fmt_date(b["shutdown_date"])) if b["shutdown_date"] else '<span class="muted">Ongoing</span>'
-        rows.append(f'<tr><td><a href="/builders/{s}/">{esc(short_name(b))}</a></td><td>{grade_badge(b["grade"])}</td>'
-                    f'<td class="mono">{esc(b["export_difficulty"])}</td><td class="date">{when}</td>'
-                    f'<td>{esc(b["what_stays_trapped"][0])}</td></tr>')
+        rows.append(f'<tr><td data-l="Builder"><a href="/builders/{s}/"><b>{esc(short_name(b))}</b></a></td><td data-l="Grade">{grade_badge(b["grade"])}</td>'
+                    f'<td data-l="Export"><span class="exp e-{diff_tone(b["export_difficulty"])}">{esc(b["export_difficulty"])}</span></td><td class="date" data-l="Deadline">{when}</td>'
+                    f'<td data-l="The job">{esc(b["what_stays_trapped"][0])}</td></tr>')
     hard = sum(1 for b in BUILDERS if b["export_difficulty"] in ("Hard", "Very Hard", "Urgent", "Closed"))
-    df = sum(1 for b in BUILDERS if b["grade"] in ("D", "F"))
+    df = df_count()
     try:
         f_amt = int("".join(ch for ch in f["price"].split("/")[0] if ch.isdigit()))
     except ValueError:
         f_amt = 0
-    body = f"""<div class="wrap">
-{crumbs([('Index', '/'), ('Migration Pros', '/pros/'), ('Get Listed', path)])}
-<header class="page-head" style="padding-top:12px">
-<p class="kicker">For developers and agencies</p>
-<h1>Founders stuck on closing AI builders need someone to move their app. Be the one they hire.</h1>
-<p class="dek">Rocket.new closes {esc(fmt_date('2026-12-31'))}. Anything hosting ends {esc(fmt_date('2027-01-04'))}. Lovable, Replit, Base44, and Bubble apps hit walls on auth, secrets, and missing source code. LockInIndex sends those founders to verified Migration Pros.</p>
-</header>
-<section style="padding-top:20px">
-<div class="stats">
-<div><b>{len(BUILDERS)}</b><span>builders graded, each with a Migration Pro CTA</span></div>
-<div><b>{df}</b><span>graded D or F for ownership</span></div>
-<div><b>{hard}</b><span>rated Hard, Very Hard, Urgent, or Closed to export</span></div>
-<div><b>{countdown('2026-12-31')}</b><span>until Rocket.new closes</span></div>
-</div>
-</section>
-<section style="padding-top:6px"><div class="sec-head"><h2>Where the rescue work is</h2><p class="small muted">From the current report cards</p></div>
-<div class="ledger-scroll"><table class="ledger demand"><thead><tr><th>Builder</th><th>Grade</th><th>Export</th><th>Deadline</th><th>The job a founder cannot do alone</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
-<p class="small muted" style="margin-top:10px">The math: {esc(f['price'])} is ${f_amt * 12:,} a year. One rescued Rocket.new or Bubble project from your listing pays for it.</p>
-</section>
-<section id="pricing" style="padding-top:6px"><div class="sec-head"><h2>Pricing</h2><p class="small muted">Monthly, billed by Stripe</p></div>
+    tel = telemetry([("Platforms graded", str(len(BUILDERS)), ""), ("Graded D or F", str(df), ""),
+                     ("Hard to export", str(hard), ""), ("Rocket.new closes in", countdown("2026-12-31"), "red")])
+    hero = phero([("Scoreboard", "/"), ("Migration Pros", "/pros/"), ("Get Listed", path)],
+                 "For senior engineers and carve-out agencies",
+                 "Founders stuck on closing AI builders need a senior engineer to move their app. Be the one they hire.",
+                 f"Rocket.new closes {esc(fmt_date('2026-12-31'))}. Anything hosting ends {esc(fmt_date('2027-01-04'))}. Lovable, Replit, Base44, and Bubble apps hit walls on auth, secrets, and missing source code. LockInIndex routes those founders to a vetted carve-out desk: senior engineers, clear SLAs, Day 1 cutover readiness.",
+                 '<div class="btn-row"><a class="btn btn-primary" href="#pricing">See listing plans &#8594;</a><a class="btn btn-glass" href="#verification">How verification works</a></div>' + tel)
+    body = f"""{hero}
+<section class="sec tight" id="architecture"><div class="wrap">
+<div class="sec-head"><div><p class="eyebrow">The work</p><h2>What a listed pro delivers</h2></div><p>The same three-stage separation used in enterprise IT divestitures, scoped to one app.</p></div>
+{diagram_card()}
+</div></section>
+<section class="sec tight"><div class="wrap">
+<div class="sec-head"><div><p class="eyebrow">Demand</p><h2>Where the rescue work is</h2></div><p>Pulled from the current report cards.</p></div>
+<div class="card tbl-card"><table class="tbl stack"><thead><tr><th>Builder</th><th>Grade</th><th>Export</th><th>Deadline</th><th>The job a founder cannot do alone</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
+<p class="small muted" style="margin-top:12px">The math: {esc(f['price'])} is ${f_amt * 12:,} a year. One rescued Rocket.new or Bubble project from your listing pays for it.</p>
+</div></section>
+<section class="sec tight" id="pricing"><div class="wrap">
+<div class="sec-head"><div><p class="eyebrow">Pricing</p><h2>Listing plans</h2></div><p>Monthly, billed securely by Stripe. Cancel any month.</p></div>
 <div class="pricing">
-<div class="price">
-<p class="kicker">Founding cohort &middot; first 10 pros</p>
+<div class="card price">
+<p class="eyebrow">Founding cohort &#183; first 10 pros</p>
 <h3>{esc(f['label'])}</h3>
 <div class="amt">{esc(f['price'].split('/')[0])}<small>/mo</small></div>
+<p class="sub">Founding price locked while your listing stays active.</p>
 <ul>
 <li>Verified listing in the Migration Pros directory</li>
 <li>Your supported builders, website, and booking link</li>
 <li>Eligible for free triage requests that match your builders</li>
 <li>Founding price locked in while your listing stays active</li>
 </ul>
-{ext(f['url'], 'Claim a founding listing', 'btn block')}
+{ext(f['url'], 'Claim a founding listing', 'btn btn-dark btn-block')}
+<p class="stripe">Secure checkout via Stripe</p>
 </div>
-<div class="price feat">
-<p class="kicker">Most visibility</p>
+<div class="card price feat">
+<span class="ribbon">Most visibility</span>
+<p class="eyebrow">Featured partner</p>
 <h3>{esc(p['label'])}</h3>
 <div class="amt">{esc(p['price'].split('/')[0])}<small>/mo</small></div>
+<p class="sub">Top placement where deadline-driven founders look first.</p>
 <ul>
 <li>Everything in the Founding listing</li>
 <li>Featured placement at the top of the Migration Pros directory</li>
 <li>Featured on the shutdown escape guides for builders you support</li>
 <li>First look at triage requests for your builders</li>
 </ul>
-{ext(p['url'], 'Become a Featured Rescue Partner', 'btn block')}
+{ext(p['url'], 'Become a Featured Rescue Partner', 'btn btn-primary btn-block')}
+<p class="stripe">Secure checkout via Stripe</p>
 </div>
 </div>
-</section>
-<section style="padding-top:6px"><div class="grid2">
-<div><div class="sec-head"><h2>How Verification Works</h2></div>
-<ol class="num-list">
+</div></section>
+<section class="sec tight" id="verification"><div class="wrap"><div class="cards2">
+<div class="card card-pad"><div class="card-h"><h2>How verification works</h2></div>
+<ol class="numlist">
 <li><div><b>You send the basics</b><p>Company name, website, the builders you migrate off, and a booking URL.</p></div></li>
-<li><div><b>We check the work</b><p>Your website is live, your booking link works, and you show real experience with the stacks you list (for example a migration case, a public repo, or a client reference).</p></div></li>
+<li><div><b>We check the work</b><p>Your website is live, your booking link works, and you show senior-level experience with the stacks you list (a migration case, a public repo, or a client reference).</p></div></li>
 <li><div><b>Builder match</b><p>You are listed only against builders you can actually move people off. No blanket "we do everything" listings.</p></div></li>
-<li><div><b>Ongoing checks</b><p>Listings are reviewed with the twice-monthly grade re-verification. Dead links or complaints get a listing paused.</p></div></li>
+<li><div><b>Ongoing checks</b><p>Listings are reviewed with the twice-monthly grade re-verification. Dead links or complaints pause a listing.</p></div></li>
 </ol></div>
-<div><div class="sec-head"><h2>What Happens After Checkout</h2></div>
-<ol class="num-list">
+<div class="card card-pad"><div class="card-h"><h2>What happens after checkout</h2></div>
+<ol class="numlist">
 <li><div><b>Stripe checkout</b><p>Pay securely through Stripe. You land on a confirmation page with next steps.</p></div></li>
 <li><div><b>Email your listing details</b><p>Send company name, website, supported builders, and booking URL to <a href="mailto:{EMAIL}">{EMAIL}</a>.</p></div></li>
 <li><div><b>Listing goes live within 24 hours</b><p>Once your details arrive and pass verification, your listing is published within 24 hours.</p></div></li>
 <li><div><b>Requests arrive by email</b><p>Matching triage requests are forwarded to you. Cancel any month by emailing <a href="mailto:{EMAIL}">{EMAIL}</a>.</p></div></li>
 </ol></div>
-</div></section>
-<p class="small muted">Listings never change any builder's grade. Grades are editorial and never for sale. See the <a href="/methodology/#independence">editorial independence policy</a>.</p>
-</div>"""
+</div>
+<p class="small muted" style="margin-top:16px">Listings never change any builder's grade. See the <a href="/methodology/#independence">editorial independence policy</a>.</p>
+</div></section>"""
     desc = (f"Get listed as a verified Migration Pro. Rescue apps from Rocket.new, Anything, Lovable, Replit, Base44, "
             f"and Bubble. {f['label']} {f['price']}, {p['label']} {p['price']}.")
     ld = [webpage_ld(path, "Get Listed as a Migration Pro", desc),
@@ -1484,27 +2048,28 @@ def build_confirmed():
             "Booking URL:\nPlan purchased:\nEmail used at checkout:")
     mail = ("mailto:" + EMAIL + "?subject=" + "Migration%20Pro%20listing%20details"
             + "&body=" + "".join(c if c.isalnum() else "%{:02X}".format(ord(c)) for c in tmpl))
-    body = f"""<div class="wrap narrow">
-<header class="page-head">
-<p class="kicker">Checkout complete</p>
-<h1>You are in. One email and your listing goes live.</h1>
-<p class="dek">Send the four details below to {EMAIL}. Your listing is verified and published within 24 hours of that email.</p>
-</header>
-<section style="padding-top:20px">
-<ol class="num-list">
+    hero = phero([("Scoreboard", "/"), ("Migration Pros", "/pros/"), ("Confirmed", path)],
+                 '<span style="color:#6EE7B7">&#9679;</span> Checkout complete',
+                 "You are in. One email and your listing goes live.",
+                 f"Send the four details below to {EMAIL}. Your listing is verified and published within 24 hours of that email.")
+    body = f"""{hero}
+<section class="sec tight"><div class="wrap narrow">
+<div class="card card-pad">
+<div class="card-h"><h2>Send these four details</h2></div>
+<ol class="numlist">
 <li><div><b>Company name</b><p>As you want it shown on the directory.</p></div></li>
 <li><div><b>Website</b><p>Your live site or portfolio.</p></div></li>
 <li><div><b>Supported builders</b><p>Which platforms you move apps off (Rocket.new, Anything, Lovable, Replit, Base44, Bubble, or any of the <a href="/#scoreboard">{len(BUILDERS)} graded builders</a>).</p></div></li>
 <li><div><b>Booking URL</b><p>Where a founder can book a call or request a quote.</p></div></li>
 </ol>
-<div class="form" style="margin-top:18px">
-<p class="kicker">Copy this template</p>
-<textarea id="listing-tmpl" class="mono" readonly style="width:100%;min-height:150px;font:500 13.5px/1.5 var(--mono);background:var(--paper);border:1px solid var(--rule);padding:12px" aria-label="Listing details template">{esc(tmpl)}</textarea>
-<div class="btn-row"><a class="btn" href="{esc(mail)}">Email {EMAIL}</a><button type="button" class="btn ghost" data-copy="listing-tmpl">Copy template</button><span class="copied" aria-live="polite"></span></div>
+</div>
+<div class="card card-pad" style="margin-top:18px">
+<p class="eyebrow">Copy this template</p>
+<textarea id="listing-tmpl" class="codebox" readonly style="min-height:150px" aria-label="Listing details template">{esc(tmpl)}</textarea>
+<div class="btn-row" style="margin-top:12px"><a class="btn btn-primary" href="{esc(mail)}">Email {EMAIL}</a><button type="button" class="btn btn-line" data-copy="listing-tmpl">Copy template</button><span class="copied" aria-live="polite"></span></div>
 </div>
 <p class="small muted" style="margin-top:18px">Next: read <a href="/pros/get-listed/#pricing">what your plan includes</a> or see the <a href="/escape/">active shutdown deadlines</a> founders are racing.</p>
-</section>
-</div>"""
+</div></section>"""
     desc = "Migration Pro checkout complete. Email your company name, website, supported builders, and booking URL to publish your listing."
     ld = [webpage_ld(path, "Migration Pro Checkout Confirmed", desc),
           breadcrumb_ld([("Index", "/"), ("Migration Pros", "/pros/"), ("Confirmed", path)])]
@@ -1512,52 +2077,66 @@ def build_confirmed():
                      active="/pros/"))
 
 
+CARVE_MAP = [
+    ("Code Export", "Application separation", "Source code and build pipeline move to a repository the new owner controls."),
+    ("Database Export", "Data extraction", "Every record is extracted in a standard format with counts reconciled before cutover."),
+    ("Auth Portability", "Identity separation", "User directories and credentials move without a mass reset or lost access."),
+    ("Domain & DNS", "Network cutover", "Records are repointed in minutes with a tested rollback path."),
+    ("True Self-Hosting", "Stand-alone operation", "The app runs on standard infrastructure with no dependency on the parent runtime."),
+    ("Cancellation Window", "Exit terms and notice", "Contract terms define how long data survives after the relationship ends."),
+]
+
+
 def build_methodology():
     path = "/methodology/"
-    rub = "".join(f'<tr><td><b>{esc(lab)}</b></td><td class="num">{mx}</td><td>{esc(q)}</td></tr>' for _, lab, mx, q in RUBRIC)
+    rub = "".join(f'<tr><td data-l="Category"><b>{esc(lab)}</b></td><td class="num" data-l="Weight">{mx}</td><td data-l="Earns points">{esc(q)}</td></tr>' for _, lab, mx, q in RUBRIC)
     bounds = []
     prev_hi = 100
     for g, lo in CUTOFFS:
         n = sum(1 for b in BUILDERS if b["grade"] == g)
         bounds.append(f'<tr><td>{grade_badge(g)}</td><td class="num">{lo} to {prev_hi}</td><td class="num">{n}</td></tr>')
         prev_hi = lo - 1
-    body = f"""<div class="wrap">
-<header class="page-head">
-<p class="kicker">Methodology &middot; Last verified {esc(fmt_date(VERIFIED))}</p>
-<h1>How the Lock-In Index grades ownership.</h1>
-<p class="dek">One question decides every grade: if you had to leave tomorrow, what comes with you? Six weighted categories add up to a 100-point Ownership Score, and the score maps to a letter grade.</p>
-</header>
-<div class="prose">
-<section style="padding-top:20px"><h2 style="margin-top:0">The 6-point rubric</h2>
-<div class="ledger-scroll"><table class="ledger"><thead><tr><th>Category</th><th class="num">Weight</th><th>What earns the points</th></tr></thead><tbody>{rub}<tr><td><b>Ownership Score</b></td><td class="num"><b>100</b></td><td>Sum of all six categories</td></tr></tbody></table></div>
+    cmap = "".join(f'<div><span>{esc(ws)}</span><b>{esc(lab)}</b><p>{esc(d)}</p></div>' for lab, ws, d in CARVE_MAP)
+    hero = phero([("Scoreboard", "/"), ("Methodology", path)], f"Methodology &#183; Last verified {esc(fmt_date(VERIFIED))}",
+                 "How the Lock-In Index grades ownership.",
+                 "One question decides every grade: if you had to leave tomorrow, what comes with you? The rubric is adapted from enterprise M&amp;A IT divestiture, SLA, and software-contract carve-out methodology, where a business unit has to leave its parent with its systems, data, and contracts intact.",
+                 telemetry([("Categories", str(len(RUBRIC)), ""), ("Points", "100", ""), ("Re-verification", "2x / month", "sm"), ("Platforms", str(len(BUILDERS)), "")]))
+    body = f"""{hero}
+<div class="wrap prose pagebody">
+<div class="card card-pad"><h2>The 6-point rubric</h2>
+<div class="card tbl-card" style="box-shadow:none"><table class="tbl stack"><thead><tr><th>Category</th><th class="num">Weight</th><th>What earns the points</th></tr></thead><tbody>{rub}<tr><td data-l="Category"><b>Ownership Score</b></td><td class="num" data-l="Weight"><b>100</b></td><td data-l="Earns points">Sum of all six categories</td></tr></tbody></table></div>
 <p style="margin-top:14px">Code and self-hosting carry the most weight (45 points together) because they decide whether a move is a copy-and-deploy or a full rebuild. Database export is next: data you cannot export is a business you cannot move.</p>
-</section>
-<section style="padding-top:6px" id="grades"><h2>Letter grade cutoffs</h2>
-<div class="ledger-scroll"><table class="ledger" style="max-width:520px"><thead><tr><th>Grade</th><th class="num">Ownership Score</th><th class="num">Builders now</th></tr></thead><tbody>{''.join(bounds)}</tbody></table></div>
-</section>
-<section style="padding-top:6px"><h2>Status and Shutdown Watch</h2>
+</div>
+<div class="card card-pad" id="carve-out"><h2>Why carve-out methodology</h2>
+<p>In an enterprise divestiture, a business unit leaving its parent has to stand up on its own systems by Day 1. Every application, database, identity store, network dependency, and vendor contract gets mapped, separated, and cut over under a service-level plan. Leaving an AI builder is the same problem at a smaller scale, so each rubric category maps to a carve-out workstream.</p>
+<div class="map">{cmap}</div>
+</div>
+<div class="card card-pad" id="grades"><h2>Letter grade cutoffs</h2>
+<div class="card tbl-card" style="box-shadow:none;max-width:520px"><table class="tbl"><thead><tr><th>Grade</th><th class="num">Ownership Score</th><th class="num">Builders now</th></tr></thead><tbody>{''.join(bounds)}</tbody></table></div>
+<p style="margin-top:14px">Color follows the grade everywhere on the site: emerald for A+ and A (open), amber for B+, B, and C (caution), crimson for D and F (trapped).</p>
+</div>
+<div class="card card-pad"><h2>Status and Shutdown Watch</h2>
 <p>A platform that announces a shutdown moves to the Shutdown Watch category and its Self-Hosting and Cancellation Window scores drop to reflect the closing platform. Its report card then leads with the deadline, and a dedicated escape guide is published with the full timeline.</p>
 <p>Export difficulty (Trivial, Easy, Moderate, Hard, Very Hard, Urgent, Closed) is a plain-English summary of how much work a typical move takes. It is shown next to the grade, and it does not change the score.</p>
-</section>
-<section style="padding-top:6px" id="verification"><h2>Sources and re-verification</h2>
+</div>
+<div class="card card-pad" id="verification"><h2>Sources and re-verification</h2>
 <ul class="dash">
 <li>Every rubric score is based on the platform's official documentation, help center, pricing and terms pages, and official shutdown notices. Where a platform has not published a notice in its own docs, the report card cites the clearest independent write-up of the announcement.</li>
 <li>Every builder is re-verified twice a month. The verified date on each report card shows the last check.</li>
 <li>When a platform changes an export feature, a plan, or a shutdown date, the score, grade, and escape steps are updated in the next re-verification, or sooner for shutdowns.</li>
 <li>The full dataset is published as <a href="/data/builders.json">JSON</a> so every score can be checked.</li>
 </ul>
-</section>
-<section style="padding-top:6px" id="independence"><h2>Editorial independence</h2>
+</div>
+<div class="card card-pad" id="independence"><h2>Editorial independence</h2>
 <ul class="dash">
 <li>Grades are never for sale. No platform can pay to be graded, re-graded, or left off the index.</li>
 <li>Migration Pro listings are paid placements. They are labeled as listings and never influence any builder's grade or score.</li>
 <li>Recommended destinations are chosen on their own ownership grade. Destination links go directly to the official site.</li>
 <li>Platforms and readers can send corrections with a source link to <a href="mailto:{EMAIL}">{EMAIL}</a>. Accepted corrections are reflected in the next verified date.</li>
 </ul>
-</section>
-<section style="padding-top:6px"><h2>Publisher</h2>
-<p>LockInIndex is published by {esc(PUBLISHER)} and edited by {esc(EDITOR)} ({esc(HANDLE)}). Contact: <a href="mailto:{EMAIL}">{EMAIL}</a>. More on the <a href="/about/">About page</a>.</p>
-</section>
+</div>
+<div class="card card-pad"><h2>Publisher</h2>
+<p>LockInIndex is published by {esc(PUBLISHER)} and edited by {esc(EDITOR)}, {esc(EDITOR_CREDS)} ({esc(HANDLE)}). Contact: <a href="mailto:{EMAIL}">{EMAIL}</a>. More on the <a href="/about/">About page</a>.</p>
 </div>
 </div>"""
     desc = ("How LockInIndex grades AI builders: Code Export 25, Database Export 20, Auth Portability 15, Domain and DNS 10, "
@@ -1570,37 +2149,34 @@ def build_methodology():
 
 def build_about():
     path = "/about/"
-    body = f"""<div class="wrap narrow">
-<header class="page-head">
-<p class="kicker">About</p>
-<h1>An independent registry of who really owns what you build.</h1>
-<p class="dek">AI builders make it fast to ship an app. They do not all make it easy to leave. LockInIndex grades {len(BUILDERS)} of them on what you can take with you, and shows the exit before you need it.</p>
-</header>
-<div class="prose">
-<section style="padding-top:20px">
-<h2 style="margin-top:0">What LockInIndex publishes</h2>
+    hero = phero([("Scoreboard", "/"), ("About", path)], "About",
+                 "An independent registry of who really owns what you build.",
+                 f"AI builders make it fast to ship an app. They do not all make it easy to leave. LockInIndex grades {len(BUILDERS)} of them on what you can take with you, and shows the exit before you need it.",
+                 '<div class="creds"><span>Jake R</span><span>PMP</span><span>USAF veteran</span><span>M&amp;A IT divestiture</span><span>SLA &amp; contract carve-out</span></div>')
+    body = f"""{hero}
+<div class="wrap narrow prose pagebody">
+<div class="card card-pad"><h2>Editor</h2>
+<p>LockInIndex is edited by {esc(EDITOR)}, {esc(EDITOR_CREDS)}. The grading approach comes from enterprise M&amp;A IT divestiture work: separating applications, data, identity, and vendor contracts from a parent organization so a business can run on its own from Day 1, under defined service levels.</p>
+<p>The same questions decide whether a founder can leave an AI builder: who holds the source, where the data lives, whether users can still sign in, who controls DNS, and what the contract says happens at exit. The Lock-In Index applies that carve-out discipline to {len(BUILDERS)} platforms and publishes the result.</p>
+</div>
+<div class="card card-pad"><h2>What LockInIndex publishes</h2>
 <ul class="dash">
-<li><a href="/#scoreboard">The Lock-In Index</a>: letter grades and 100-point Ownership Scores for {len(BUILDERS)} AI app, website, no-code, and commerce builders.</li>
-<li><a href="/escape/">Emergency Escape</a>: shutdown deadlines, a 60-second exit triage, and step-by-step guides for Rocket.new, Anything, and Mocha.</li>
-<li><a href="/pros/">Migration Pros</a>: a directory of verified developers and agencies who move apps off locked-in platforms.</li>
+<li><a href="/#scoreboard">The Scoreboard</a>: letter grades and 100-point Ownership Scores for {len(BUILDERS)} AI app, website, no-code, and commerce builders.</li>
+<li><a href="/escape/">Escape Hub</a>: shutdown deadlines, a 60-second exit triage, and step-by-step guides for Rocket.new, Anything, and Mocha.</li>
+<li><a href="/pros/">Migration Pros</a>: a directory of vetted senior engineers and agencies who move apps off locked-in platforms.</li>
 <li><a href="/methodology/">Methodology</a>: the 6-point rubric, grade cutoffs, and the editorial independence policy.</li>
 </ul>
-</section>
-<section style="padding-top:6px">
-<h2>Publisher</h2>
-<table class="ledger" style="max-width:560px"><tbody>
+</div>
+<div class="card tbl-card"><table class="tbl"><tbody>
 <tr><th scope="row">Publisher</th><td>{esc(PUBLISHER)}</td></tr>
-<tr><th scope="row">Editor</th><td>{esc(EDITOR)}</td></tr>
+<tr><th scope="row">Editor</th><td>{esc(EDITOR)}, {esc(EDITOR_CREDS)}</td></tr>
 <tr><th scope="row">Handle</th><td class="mono">{esc(HANDLE)}</td></tr>
 <tr><th scope="row">Contact</th><td><a href="mailto:{EMAIL}">{EMAIL}</a></td></tr>
 <tr><th scope="row">Re-verification</th><td>Twice monthly</td></tr>
 <tr><th scope="row">Last verified</th><td class="mono">{esc(VERIFIED)}</td></tr>
-</tbody></table>
-</section>
-<section style="padding-top:6px">
-<h2>Corrections and tips</h2>
+</tbody></table></div>
+<div class="card card-pad" style="margin-top:18px"><h2>Corrections and tips</h2>
 <p>Spotted a changed export feature, a new shutdown notice, or a wrong score? Email <a href="mailto:{EMAIL}">{EMAIL}</a> with a link to the official source. Platform teams are welcome to send documentation; grades change only when the evidence does.</p>
-</section>
 </div>
 </div>"""
     desc = f"LockInIndex is an independent ownership grade and exit guide registry for AI builders, published by {PUBLISHER} and edited by {EDITOR} ({HANDLE})."
@@ -1613,11 +2189,10 @@ def build_about():
 
 
 def build_404():
-    body = """<div class="wrap narrow"><header class="page-head"><p class="kicker">404</p>
-<h1>That page moved or never existed.</h1>
-<p class="dek">If you are racing a shutdown deadline, start with the exit triage.</p>
-<div class="btn-row"><a class="btn" href="/escape/">Emergency Escape</a><a class="btn ghost" href="/">Lock-In Index</a></div>
-</header></div>"""
+    body = phero([], "Error 404", "That page moved or never existed.",
+                 "If you are racing a shutdown deadline, start with the exit triage.",
+                 '<div class="btn-row"><a class="btn btn-primary" href="/escape/#triage">Run Exit Triage &#8594;</a><a class="btn btn-glass" href="/">Scoreboard</a></div>')
+    body += f'<section class="sec tight"><div class="wrap">{watch_cards()}</div></section>'
     desc = "Page not found on LockInIndex."
     doc = page("/404.html", "Page Not Found | LockInIndex", desc, body, [webpage_ld("/404.html", "Page Not Found", desc)])
     doc = doc.replace('<meta name="robots" content="index,follow,max-image-preview:large">',
