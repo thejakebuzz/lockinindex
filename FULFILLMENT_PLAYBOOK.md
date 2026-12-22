@@ -11,7 +11,7 @@ SOP for Mogul + local Claude Code to deliver a paid **$149 Carve-Out Report** (2
 Both links redirect to https://lockinindex.com/audit/confirmed/, which asks the buyer to email intake to inquiries@lockinindex.com.
 
 ## 1. Spot the order (2 min)
-1. Check Stripe (JRin Media account, live) for a successful payment on either product above. Note buyer name, email, amount, and payment time.
+1. Check Stripe (live account) for a successful payment on either product above. Note buyer name, email, amount, and payment time.
 2. Find the buyer's intake email at inquiries@lockinindex.com: Platform/Builder, App URL or repo, Target deadline or acquisition close date, Specific auth/DB/payment notes.
 3. If intake is missing, draft a short, friendly request for the 4 items for Jake to approve. Do not send anything without Jake's OK. The clock starts when intake arrives.
 4. Log the order in a ledger line: serial ID, tier, buyer, builder, deadline, status.
@@ -57,6 +57,6 @@ After Jake approves, draft the delivery email from inquiries@lockinindex.com wit
 
 ## Scope & Terms (keep in every deliverable, unchanged)
 - Deliverables are independent technical and operational informational assessments prepared for planning purposes only, not legal, financial, tax, or M&A transaction advice.
-- LockInIndex / JRin Media makes no warranty or guarantee of migration outcomes, uptime, third-party platform behavior, or deal terms; platform terms and export capabilities can change without notice.
+- LockInIndex makes no warranty or guarantee of migration outcomes, uptime, third-party platform behavior, or deal terms; platform terms and export capabilities can change without notice.
 - All final legal, contract, and engineering execution decisions remain the sole responsibility of the buyer and their own counsel or developers.
 - Total liability for any claim is strictly capped at the fee paid for the report or blueprint, and all sales are governed by these scope terms upon checkout.
