@@ -377,11 +377,15 @@ def spectrum_svg():
         for j, b in enumerate(t["members"]):
             cx = lab_w + j * (chip + gap)
             cy = y + 10
-            parts.append(f'<a href="/builders/{b["slug"]}/" class="sv-chip">'
-                         f'<title>{esc(b["name"])}: {esc(b["grade"])}, {b["score"]}/100</title>'
+            # HTML <a> inside <foreignObject>: an SVG <a> exposes href as SVGAnimatedString, which the
+            # Cloudflare email-decode script cannot read and logs as a console error.
+            label = f'{esc(b["name"])}: {esc(b["grade"])}, {b["score"]}/100'
+            parts.append(f'<foreignObject x="{cx}" y="{cy}" width="{chip}" height="{chip}">'
+                         f'<a xmlns="http://www.w3.org/1999/xhtml" href="/builders/{b["slug"]}/" class="sv-chip" title="{label}" aria-label="{label}">'
+                         f'<svg viewBox="{cx} {cy} {chip} {chip}" width="{chip}" height="{chip}" aria-hidden="true" focusable="false">'
                          f'<rect x="{cx}" y="{cy}" width="{chip}" height="{chip}" rx="6" fill="{t["color"]}" fill-opacity=".16" '
                          f'stroke="{t["color"]}" stroke-opacity=".55"/>'
-                         f'<text x="{cx + chip / 2}" y="{cy + 18.5}" text-anchor="middle" class="sv-mono">{esc(monogram(b))}</text></a>')
+                         f'<text x="{cx + chip / 2}" y="{cy + 18.5}" text-anchor="middle" class="sv-mono">{esc(monogram(b))}</text></svg></a></foreignObject>')
         parts.append(f'<text x="{W}" y="{y + 31}" text-anchor="end" class="sv-count">{cnt}</text>')
     parts.append("</svg>")
     return "".join(parts)
@@ -596,6 +600,8 @@ svg{display:block}
 .spectrum .sv-sub{font:500 11.5px var(--mono);fill:#94A3B8}
 .spectrum .sv-mono{font:600 11px var(--mono);fill:#F8FAFC}
 .spectrum .sv-count{font:600 20px var(--mono);fill:#fff;font-variant-numeric:tabular-nums}
+.spectrum .sv-chip{display:block;width:100%;height:100%;line-height:0}
+.spectrum .sv-chip svg{display:block}
 .spectrum .sv-chip rect{transition:fill-opacity .15s}
 .spectrum .sv-chip:hover rect,.spectrum .sv-chip:focus rect{fill-opacity:.4}
 .watch{margin-top:14px;display:grid;gap:8px}
