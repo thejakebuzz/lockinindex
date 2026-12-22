@@ -22,10 +22,8 @@ DIST = ROOT / "dist"
 SITE = "https://lockinindex.com"
 SITE_NAME = "LockInIndex"
 EMAIL = "inquiries@lockinindex.com"
-PUBLISHER = "JRin Media"
-EDITOR = "Jake R"
-HANDLE = "@thejakebuzz"
-EDITOR_CREDS = "PMP, USAF veteran"
+PUBLISHER = "LockInIndex"
+DESK = "LockInIndex Research Desk"
 
 BUILDERS = json.loads((DATA / "builders.json").read_text(encoding="utf-8"))
 AFFILIATES = json.loads((DATA / "affiliates.json").read_text(encoding="utf-8"))
@@ -220,13 +218,12 @@ def countdown(iso):
 
 
 def publisher_ld():
-    return {"@type": "Organization", "name": PUBLISHER, "url": SITE + "/about/",
+    return {"@type": "Organization", "name": PUBLISHER, "url": SITE + "/",
             "email": EMAIL}
 
 
 def author_ld():
-    return {"@type": "Person", "name": EDITOR, "alternateName": HANDLE,
-            "url": SITE + "/about/"}
+    return {"@type": "Organization", "name": DESK, "url": SITE + "/about/"}
 
 
 def breadcrumb_ld(items):
@@ -1393,7 +1390,7 @@ def footer():
 <div class="cols">
 <div><a class="brand" href="/">{BRAND_MARK}<span class="wm">LockIn<b>Index</b></span></a>
 <p>Ownership grades and exit plans for {len(BUILDERS)} AI website and app builders, scored with enterprise IT carve-out methodology.</p>
-<p>{esc(PUBLISHER)} &#183; Edited by {esc(EDITOR)}, {esc(EDITOR_CREDS)} &#183; <a href="mailto:{EMAIL}">{EMAIL}</a></p></div>
+<p>{esc(DESK)} &#183; <a href="mailto:{EMAIL}">{EMAIL}</a></p></div>
 <div><b>Index</b><ul><li><a href="/#scoreboard">Scoreboard</a></li><li><a href="/methodology/">Methodology</a></li><li><a href="/data/builders.json">Dataset (JSON)</a></li></ul></div>
 <div><b>Escape</b><ul><li><a href="/escape/">Escape Hub</a></li><li><a href="/escape/rocket-new/">Rocket.new</a></li><li><a href="/escape/anything/">Anything</a></li><li><a href="/escape/mocha/">Mocha</a></li></ul></div>
 <div><b>Desk</b><ul><li><a href="/audit/">Exit Audits</a></li><li><a href="/pros/">Migration Pros</a></li><li><a href="/pros/get-listed/">Get listed</a></li><li><a href="/about/">About</a></li></ul></div>
@@ -1421,8 +1418,7 @@ def page(path, title, desc, body, ld, active=None, og_type="website"):
 <meta property="og:description" content="{esc(desc)}">
 <meta property="og:url" content="{url}">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:site" content="{HANDLE}">
-<meta name="author" content="{esc(EDITOR)}">
+<meta name="author" content="{esc(SITE_NAME)}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2150,7 +2146,7 @@ DILIGENCE_FIT = ["bubble", "lovable", "replit", "webflow"]
 SCOPE_TERMS = [
     "Deliverables are independent technical and operational informational assessments prepared for planning "
     "purposes only, not legal, financial, tax, or M&A transaction advice.",
-    f"{SITE_NAME} / {PUBLISHER} makes no warranty or guarantee of migration outcomes, uptime, third-party platform "
+    f"{SITE_NAME} makes no warranty or guarantee of migration outcomes, uptime, third-party platform "
     "behavior, or deal terms; platform terms and export capabilities can change without notice.",
     "All final legal, contract, and engineering execution decisions remain the sole responsibility of the buyer "
     "and their own counsel or developers.",
@@ -2469,7 +2465,7 @@ def build_methodology():
 </ul>
 </div>
 <div class="card card-pad"><h2>Publisher</h2>
-<p>LockInIndex is published by {esc(PUBLISHER)} and edited by {esc(EDITOR)}, {esc(EDITOR_CREDS)} ({esc(HANDLE)}). Contact: <a href="mailto:{EMAIL}">{EMAIL}</a>. More on the <a href="/about/">About page</a>.</p>
+<p>LockInIndex is an independent research and carve-out desk. Contact: <a href="mailto:{EMAIL}">{EMAIL}</a>. More on the <a href="/about/">About page</a>.</p>
 </div>
 </div>"""
     desc = ("How LockInIndex grades AI builders: Code Export 25, Database Export 20, Auth Portability 15, Domain and DNS 10, "
@@ -2485,11 +2481,11 @@ def build_about():
     hero = phero([("Scoreboard", "/"), ("About", path)], "About",
                  "An independent registry of who really owns what you build.",
                  f"AI builders make it fast to ship an app. They do not all make it easy to leave. LockInIndex grades {len(BUILDERS)} of them on what you can take with you, and shows the exit before you need it.",
-                 '<div class="creds"><span>Jake R</span><span>PMP</span><span>USAF veteran</span><span>M&amp;A IT divestiture</span><span>SLA &amp; contract carve-out</span></div>')
+                 '<div class="creds"><span>Independent research desk</span><span>M&amp;A IT divestiture method</span><span>SLA &amp; contract carve-out</span></div>')
     body = f"""{hero}
 <div class="wrap narrow prose pagebody">
-<div class="card card-pad"><h2>Editor</h2>
-<p>LockInIndex is edited by {esc(EDITOR)}, {esc(EDITOR_CREDS)}. The grading approach comes from enterprise M&amp;A IT divestiture work: separating applications, data, identity, and vendor contracts from a parent organization so a business can run on its own from Day 1, under defined service levels.</p>
+<div class="card card-pad"><h2>Research Desk</h2>
+<p>LockInIndex is an independent research and carve-out desk. The grading approach comes from enterprise M&amp;A IT divestiture work: separating applications, data, identity, and vendor contracts from a parent organization so a business can run on its own from Day 1, under defined service levels.</p>
 <p>The same questions decide whether a founder can leave an AI builder: who holds the source, where the data lives, whether users can still sign in, who controls DNS, and what the contract says happens at exit. The Lock-In Index applies that carve-out discipline to {len(BUILDERS)} platforms and publishes the result.</p>
 </div>
 <div class="card card-pad"><h2>What LockInIndex publishes</h2>
@@ -2501,9 +2497,7 @@ def build_about():
 </ul>
 </div>
 <div class="card tbl-card"><table class="tbl"><tbody>
-<tr><th scope="row">Publisher</th><td>{esc(PUBLISHER)}</td></tr>
-<tr><th scope="row">Editor</th><td>{esc(EDITOR)}, {esc(EDITOR_CREDS)}</td></tr>
-<tr><th scope="row">Handle</th><td class="mono">{esc(HANDLE)}</td></tr>
+<tr><th scope="row">Publisher</th><td>{esc(DESK)}</td></tr>
 <tr><th scope="row">Contact</th><td><a href="mailto:{EMAIL}">{EMAIL}</a></td></tr>
 <tr><th scope="row">Re-verification</th><td>Twice monthly</td></tr>
 <tr><th scope="row">Last verified</th><td class="mono">{esc(VERIFIED)}</td></tr>
@@ -2512,11 +2506,11 @@ def build_about():
 <p>Spotted a changed export feature, a new shutdown notice, or a wrong score? Email <a href="mailto:{EMAIL}">{EMAIL}</a> with a link to the official source. Platform teams are welcome to send documentation; grades change only when the evidence does.</p>
 </div>
 </div>"""
-    desc = f"LockInIndex is an independent ownership grade and exit guide registry for AI builders, published by {PUBLISHER} and edited by {EDITOR} ({HANDLE})."
+    desc = f"LockInIndex is an independent ownership grade and exit guide registry for AI builders, published by the {DESK}."
     ld = [{"@context": "https://schema.org", "@type": "AboutPage", "name": "About LockInIndex", "url": SITE + path,
            "description": desc, "publisher": publisher_ld(),
            "mainEntity": {"@type": "Organization", "name": PUBLISHER, "url": SITE + "/", "email": EMAIL,
-                          "founder": author_ld()}},
+                          "department": author_ld()}},
           breadcrumb_ld([("Index", "/"), ("About", path)])]
     write(path, page(path, "About LockInIndex: Publisher and Editorial Policy", desc, body, ld, active="/about/"))
 
@@ -2554,7 +2548,7 @@ def build_text_files():
         f"> Independent ownership grades and exit guides for {len(BUILDERS)} AI website and app builders. "
         "Each builder gets a 100-point Ownership Score and letter grade across six categories: Code Export (25), "
         "Database Export (20), Auth Portability (15), Domain & DNS (10), True Self-Hosting (20), Cancellation Window (10). "
-        f"Last verified {VERIFIED}. Published by {PUBLISHER}, edited by {EDITOR} ({HANDLE}). Contact: {EMAIL}.",
+        f"Last verified {VERIFIED}. Published by the {DESK}. Contact: {EMAIL}.",
         "",
         "## Shutdown Watch",
         "",
@@ -2588,7 +2582,7 @@ def build_text_files():
         "# LockInIndex: Full Builder Report Cards",
         "",
         f"> Complete ownership grades for {len(BUILDERS)} AI website and app builders. Verified {VERIFIED}. "
-        f"Source: {SITE}/ . Publisher: {PUBLISHER}. Editor: {EDITOR} ({HANDLE}). Contact: {EMAIL}.",
+        f"Source: {SITE}/ . Publisher: {DESK}. Contact: {EMAIL}.",
         "",
         "## Rubric",
         "",

@@ -41,7 +41,7 @@ TIERS = {
 
 SCOPE_TERMS = [
     "Deliverables are independent technical and operational informational assessments prepared for planning purposes only, not legal, financial, tax, or M&amp;A transaction advice.",
-    "LockInIndex / JRin Media makes no warranty or guarantee of migration outcomes, uptime, third-party platform behavior, or deal terms; platform terms and export capabilities can change without notice.",
+    "LockInIndex makes no warranty or guarantee of migration outcomes, uptime, third-party platform behavior, or deal terms; platform terms and export capabilities can change without notice.",
     "All final legal, contract, and engineering execution decisions remain the sole responsibility of the buyer and their own counsel or developers.",
     "Total liability for any claim is strictly capped at the fee paid for the report or blueprint, and all sales are governed by these scope terms upon checkout.",
 ]
@@ -307,7 +307,7 @@ ul, ol {{ margin: 4px 0 8px; padding-left: 20px; }} li {{ margin: 3px 0; }}
 <section class="mod"><div class="modhead"><span class="mono num">07</span><h2>Sources</h2></div><ul>{sources or '<li>LockInIndex builder records</li>'}</ul>
 <p class="small muted">Platform terms and export capabilities were checked against the LockInIndex builder record and the sources above. Confirm current terms on the platform before acting.</p></section>
 <footer class="terms"><h3>Scope &amp; Terms</h3><ul>{scope}</ul>
-<div class="foot"><span>LockInIndex &#183; JRin Media &#183; inquiries@lockinindex.com</span><span class="mono">{clean(sid)}</span></div></footer>
+<div class="foot"><span>LockInIndex Research Desk &#183; inquiries@lockinindex.com</span><span class="mono">{clean(sid)}</span></div></footer>
 </body></html>
 """
     for bad in DASHES:

@@ -30,9 +30,11 @@ FORBIDDEN = {
 # Hex entities are case-insensitive in HTML, so match those case-insensitively too.
 FORBIDDEN_CI = {"hex em dash entity", "hex en dash entity"}
 BANNED_PHRASES = ["this page covers", "this guide", "who this is for", "linkedin", "lorem ipsum",
-                  "deloitte", "d-ice", "saudi"]
+                  "deloitte", "d-ice", "saudi", "jake r", "jrin media", "pmp", "usaf veteran", "thejakebuzz"]
 # Privacy terms that must never appear in the generator or data sources either.
 PRIVACY_PHRASES = ["deloitte", "d-ice", "saudi", "linkedin"]
+# Branding terms that must never appear in sources or dist.
+BRAND_PHRASES = ["jake r", "jrin media", "pmp", "usaf veteran", "thejakebuzz"]
 TEXT_EXT = {".html", ".css", ".js", ".json", ".xml", ".txt", ".svg", ""}
 # Optional fulfillment sources: scanned for dashes and privacy terms when present.
 OPTIONAL_SOURCES = ["fulfill_audit.py", "FULFILLMENT_PLAYBOOK.md"]
@@ -132,7 +134,7 @@ def main():
                 failures.append(f"{f.relative_to(ROOT)}: {n} x {name}")
         low = text.lower()
         if f.name != "verify.py" and not f.is_relative_to(DIST):
-            for phrase in PRIVACY_PHRASES:
+            for phrase in PRIVACY_PHRASES + BRAND_PHRASES:
                 if phrase in low:
                     failures.append(f"{f.relative_to(ROOT)}: privacy term '{phrase}'")
         if f.is_relative_to(DIST):
