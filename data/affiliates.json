@@ -1,0 +1,63 @@
+{
+  "updated": "2026-12-21",
+  "stripe": {
+    "founding_pro_monthly": {
+      "label": "Founding Migration Pro Listing",
+      "price": "$49/mo",
+      "url": "https://buy.stripe.com/8x2cMY1pF73ifz57Unawo0O",
+      "product_id": "prod_Vr09l4p4TzwSXD",
+      "price_id": "price_1UpI9U3Cejvx8DX83BlFeYjg"
+    },
+    "featured_partner_monthly": {
+      "label": "Featured Rescue Partner",
+      "price": "$149/mo",
+      "url": "https://buy.stripe.com/6oU8wI4BR1IY0Eb4Ibawo0P",
+      "product_id": "prod_Vr09BnLDPkoJzC",
+      "price_id": "price_1UpI9V3Cejvx8DX8uuH78t2g"
+    }
+  },
+  "destinations": {
+    "cloudflare-pages": {
+      "name": "Cloudflare Pages",
+      "url": "https://pages.cloudflare.com/",
+      "tagline": "Free static and edge hosting directly from your own GitHub repo",
+      "grade": "A+"
+    },
+    "github": {
+      "name": "GitHub",
+      "url": "https://github.com/",
+      "tagline": "Standard Git source control so your code never lives inside one builder",
+      "grade": "A+"
+    },
+    "vercel": {
+      "name": "Vercel",
+      "url": "https://vercel.com/",
+      "tagline": "Fast deployment for exported Next.js, React, and Vite apps",
+      "grade": "A"
+    },
+    "supabase": {
+      "name": "Supabase",
+      "url": "https://supabase.com/",
+      "tagline": "Open-source Postgres database and auth you own and can pg_dump anytime",
+      "grade": "A"
+    },
+    "railway": {
+      "name": "Railway",
+      "url": "https://railway.com/",
+      "tagline": "Simple hosting for full-stack Node, Python, and Postgres migrations",
+      "grade": "A"
+    },
+    "wordpress": {
+      "name": "WordPress.org",
+      "url": "https://wordpress.org/",
+      "tagline": "GPL open-source publishing you can host on any server",
+      "grade": "A+"
+    },
+    "shopify": {
+      "name": "Shopify",
+      "url": "https://www.shopify.com/",
+      "tagline": "Established hosted commerce with full product and customer CSV export",
+      "grade": "C"
+    }
+  }
+}

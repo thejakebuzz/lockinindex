@@ -1,0 +1,1889 @@
+[
+  {
+    "slug": "cloudflare-pages-github",
+    "name": "Cloudflare Pages + GitHub",
+    "category": "Open Benchmark",
+    "status": "Active",
+    "shutdown_date": null,
+    "score": 98,
+    "grade": "A+",
+    "verified_date": "2026-12-21",
+    "verdict": "The gold standard for zero lock-in: your source code lives in your own Git repository and deploys to Cloudflare's global network without proprietary wrappers.",
+    "summary": "Standard Git repository connected to Cloudflare Pages static or edge hosting.",
+    "export_difficulty": "Trivial",
+    "recommended_exit": "cloudflare-pages",
+    "rubric": {
+      "code_export": {
+        "score": 25,
+        "max": 25,
+        "label": "Full Git Ownership",
+        "detail": "Your files live in your own GitHub or GitLab repository from day one on every plan, including free."
+      },
+      "database_export": {
+        "score": 20,
+        "max": 20,
+        "label": "Bring Your Own DB",
+        "detail": "Connect standard Postgres (Supabase, Neon), SQLite/D1, or flat JSON with full export control."
+      },
+      "auth_portability": {
+        "score": 15,
+        "max": 15,
+        "label": "Standard Auth Choice",
+        "detail": "You choose open auth libraries or external identity providers with no host-side lock."
+      },
+      "domain_dns": {
+        "score": 10,
+        "max": 10,
+        "label": "Full DNS Control",
+        "detail": "Point any registrar or Cloudflare DNS record cleanly and switch hosts in minutes."
+      },
+      "self_hosting": {
+        "score": 18,
+        "max": 20,
+        "label": "Runs Anywhere",
+        "detail": "Static HTML/CSS/JS and standard frameworks deploy to Netlify, Vercel, or any web server. Only Cloudflare Workers-specific bindings need adaptation."
+      },
+      "cancellation_window": {
+        "score": 10,
+        "max": 10,
+        "label": "Zero Host Dependency",
+        "detail": "Canceling hosting never touches your Git repository or local files."
+      }
+    },
+    "what_you_keep": [
+      "100% of source code and commit history in Git",
+      "Any external database and media assets you attach",
+      "Custom domain and DNS records"
+    ],
+    "what_stays_trapped": [
+      "Cloudflare-specific Pages Functions or KV/D1 bindings require small adapters if moving off Cloudflare"
+    ],
+    "escape_steps": [
+      "Clone your existing GitHub repository locally or connect it to Vercel, Netlify, or a VPS.",
+      "Update your DNS A/CNAME records to point to the new host.",
+      "If using Pages Functions, port route handlers to standard Node or edge functions."
+    ],
+    "sources": [
+      {
+        "title": "Cloudflare Pages Overview Documentation",
+        "url": "https://developers.cloudflare.com/pages/"
+      },
+      {
+        "title": "Cloudflare Pages GitHub Integration",
+        "url": "https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/"
+      }
+    ]
+  },
+  {
+    "slug": "wordpress-org",
+    "name": "WordPress.org (Self-Hosted)",
+    "category": "Open Benchmark",
+    "status": "Active",
+    "shutdown_date": null,
+    "score": 94,
+    "grade": "A+",
+    "verified_date": "2026-12-21",
+    "verdict": "GPL open-source software with full database, media, and user portability across thousands of independent web hosts.",
+    "summary": "Self-hosted open-source CMS with full file, SQL database, and Data Liberation tooling.",
+    "export_difficulty": "Easy",
+    "recommended_exit": "wordpress",
+    "rubric": {
+      "code_export": {
+        "score": 24,
+        "max": 25,
+        "label": "Full Server Files",
+        "detail": "Complete access to themes, plugins, and uploads via SFTP, SSH, or Git under the GPL license."
+      },
+      "database_export": {
+        "score": 20,
+        "max": 20,
+        "label": "Raw MySQL Dump + XML",
+        "detail": "Full MySQL/MariaDB database dumps plus WordPress XML exports and the Data Liberation Reprint tool."
+      },
+      "auth_portability": {
+        "score": 15,
+        "max": 15,
+        "label": "Portable User Table",
+        "detail": "The wp_users table preserves hashed passwords so users log in normally after moving hosts."
+      },
+      "domain_dns": {
+        "score": 10,
+        "max": 10,
+        "label": "Full DNS Control",
+        "detail": "Complete ownership of your domain and DNS independent of your host."
+      },
+      "self_hosting": {
+        "score": 17,
+        "max": 20,
+        "label": "Any PHP/MySQL Host",
+        "detail": "Runs on virtually any VPS, shared host, or managed WordPress provider worldwide."
+      },
+      "cancellation_window": {
+        "score": 8,
+        "max": 10,
+        "label": "Host-Dependent Backups",
+        "detail": "Always keep off-host backups before canceling a hosting subscription."
+      }
+    },
+    "what_you_keep": [
+      "All theme, plugin, and media files",
+      "Complete MySQL database including customer and user records",
+      "Hashed user passwords and roles",
+      "Domain and SEO URL structure"
+    ],
+    "what_stays_trapped": [
+      "Proprietary page-builder shortcodes if you leave WordPress entirely for a static stack"
+    ],
+    "escape_steps": [
+      "Run a full file archive and MySQL dump (or use WP-CLI / Reprint).",
+      "Restore the files and SQL database on your new host and update wp-config.php.",
+      "Update DNS A records and verify SSL certificates."
+    ],
+    "sources": [
+      {
+        "title": "WordPress.org Data Liberation Project",
+        "url": "https://wordpress.org/data-liberation/"
+      },
+      {
+        "title": "WordPress Reprint Site Copying Tool",
+        "url": "https://www.therepository.email/wordpress-project-releases-reprint-a-free-tool-for-copying-websites-to-new-hosts-or-local-machines"
+      }
+    ]
+  },
+  {
+    "slug": "cursor",
+    "name": "Cursor",
+    "category": "AI Builder",
+    "status": "Active",
+    "shutdown_date": null,
+    "score": 92,
+    "grade": "A",
+    "verified_date": "2026-12-21",
+    "verdict": "Your code stays in standard local files and Git repositories. Keep GitHub or GitLab as your primary remote rather than relying solely on Cursor Origin hosting.",
+    "summary": "AI code editor operating directly on your local filesystem and standard Git repositories.",
+    "export_difficulty": "Trivial",
+    "recommended_exit": "github",
+    "rubric": {
+      "code_export": {
+        "score": 25,
+        "max": 25,
+        "label": "Local Files + Git",
+        "detail": "Every line of code is written directly to your local disk and standard Git repos."
+      },
+      "database_export": {
+        "score": 18,
+        "max": 20,
+        "label": "Bring Your Own DB",
+        "detail": "Cursor does not lock your database; you connect Postgres, Supabase, or SQLite directly."
+      },
+      "auth_portability": {
+        "score": 14,
+        "max": 15,
+        "label": "Bring Your Own Auth",
+        "detail": "Authentication is standard application code you control."
+      },
+      "domain_dns": {
+        "score": 10,
+        "max": 10,
+        "label": "Full DNS Control",
+        "detail": "Domains and hosting are managed on your own providers."
+      },
+      "self_hosting": {
+        "score": 17,
+        "max": 20,
+        "label": "Standard Codebase",
+        "detail": "Projects run on any standard host. Avoid concentrating git hosting solely inside Cursor Origin if you want strict vendor separation."
+      },
+      "cancellation_window": {
+        "score": 8,
+        "max": 10,
+        "label": "Cancel Anytime",
+        "detail": "Canceling your Cursor subscription leaves all local code and external Git repos untouched."
+      }
+    },
+    "what_you_keep": [
+      "100% of source code on your local machine and Git remote",
+      "Full database, auth, and deployment infrastructure",
+      "Zero proprietary runtime dependencies"
+    ],
+    "what_stays_trapped": [
+      "Cursor-specific rules files (.cursorrules) and cloud agent chat history",
+      "Repos hosted exclusively on Cursor Origin unless mirrored to GitHub/GitLab"
+    ],
+    "escape_steps": [
+      "Confirm all branches are pushed to GitHub, GitLab, or your own Git remote.",
+      "Open the exact same local folder in VS Code or any other editor.",
+      "Cancel your Cursor subscription with zero downtime to your live apps."
+    ],
+    "sources": [
+      {
+        "title": "Cursor Origin Code Hosting Changelog",
+        "url": "https://cursor.com/changelog/origin-code-hosting"
+      },
+      {
+        "title": "Cursor Self-Hosted Machines Overview",
+        "url": "https://agent.space/blog/cursor-self-hosted-machines"
+      }
+    ]
+  },
+  {
+    "slug": "windsurf",
+    "name": "Windsurf (Devin Desktop)",
+    "category": "AI Builder",
+    "status": "Active",
+    "shutdown_date": null,
+    "score": 88,
+    "grade": "A",
+    "verified_date": "2026-12-21",
+    "verdict": "Local-first AI IDE with zero code lock-in. Rebranded from Codeium to Windsurf in 2025 and Devin Desktop in June 2026, making external Git remotes essential.",
+    "summary": "Local AI coding environment (formerly Codeium/Windsurf, now Devin Desktop under Cognition).",
+    "export_difficulty": "Trivial",
+    "recommended_exit": "github",
+    "rubric": {
+      "code_export": {
+        "score": 24,
+        "max": 25,
+        "label": "Local Files + Git",
+        "detail": "Code lives on your local drive and syncs to your own Git repositories."
+      },
+      "database_export": {
+        "score": 18,
+        "max": 20,
+        "label": "Bring Your Own DB",
+        "detail": "No mandatory proprietary database; your app connects to whatever DB you choose."
+      },
+      "auth_portability": {
+        "score": 14,
+        "max": 15,
+        "label": "Bring Your Own Auth",
+        "detail": "Standard application auth with no IDE lock-in."
+      },
+      "domain_dns": {
+        "score": 10,
+        "max": 10,
+        "label": "Full DNS Control",
+        "detail": "Independent domain and hosting stack."
+      },
+      "self_hosting": {
+        "score": 16,
+        "max": 20,
+        "label": "Standard Codebase",
+        "detail": "Generated projects deploy anywhere without proprietary IDE runtimes."
+      },
+      "cancellation_window": {
+        "score": 6,
+        "max": 10,
+        "label": "Ownership Transitions",
+        "detail": "Multiple rebrands (Codeium to Windsurf to Devin Desktop) mean enterprise DPAs and bookmarks change; keep code in external Git."
+      }
+    },
+    "what_you_keep": [
+      "All local project files and Git commit history",
+      "Independent databases, domains, and hosting"
+    ],
+    "what_stays_trapped": [
+      "IDE-specific memories, remote indexing caches, and agent session logs"
+    ],
+    "escape_steps": [
+      "Verify all local commits are pushed to GitHub or GitLab.",
+      "Open the repository in VS Code, Cursor, or any standard editor.",
+      "Revoke any unused IDE GitHub OAuth tokens after switching."
+    ],
+    "sources": [
+      {
+        "title": "Codeium, Windsurf, and Devin Desktop Timeline",
+        "url": "https://continuumcode.ai/guides/codeium-windsurf/"
+      },
+      {
+        "title": "Windsurf Security and Ownership Review",
+        "url": "https://checkyourvibe.dev/blog/is-safe/windsurf"
+      }
+    ]
+  },
+  {
+    "slug": "v0-vercel",
+    "name": "v0 by Vercel",
+    "category": "AI Builder",
+    "status": "Active",
+    "shutdown_date": null,
+    "score": 86,
+    "grade": "A",
+    "verified_date": "2026-12-21",
+    "verdict": "Clean Next.js and React code with bi-directional GitHub sync and ZIP/tarball downloads. Best paired with external Postgres and standard hosting.",
+    "summary": "Vercel's AI web app generator with GitHub sync and direct file/ZIP export.",
+    "export_difficulty": "Easy",
+    "recommended_exit": "vercel",
+    "rubric": {
+      "code_export": {
+        "score": 24,
+        "max": 25,
+        "label": "GitHub Sync + ZIP",
+        "detail": "Supports bi-directional GitHub sync and API/UI downloads of version files as ZIP or tarball."
+      },
+      "database_export": {
+        "score": 17,
+        "max": 20,
+        "label": "External Integrations",
+        "detail": "Connects to external Postgres/Supabase databases that you control directly."
+      },
+      "auth_portability": {
+        "score": 13,
+        "max": 15,
+        "label": "Standard Next.js Auth",
+        "detail": "Uses standard auth libraries or external providers configured in code."
+      },
+      "domain_dns": {
+        "score": 10,
+        "max": 10,
+        "label": "Full DNS Control",
+        "detail": "Custom domains use standard DNS records."
+      },
+      "self_hosting": {
+        "score": 15,
+        "max": 20,
+        "label": "Runs Locally & Elsewhere",
+        "detail": "Standard Next.js/React code runs locally or on Cloudflare Pages/Netlify/VPS, though Vercel-specific primitives (Blob, Edge Config) need replacements."
+      },
+      "cancellation_window": {
+        "score": 7,
+        "max": 10,
+        "label": "Git Repo Persists",
+        "detail": "Once pushed to GitHub, your code stays yours after canceling v0."
+      }
+    },
+    "what_you_keep": [
+      "Full Next.js/React/Tailwind source code via GitHub or ZIP",
+      "Connected external databases (Supabase, Neon)",
+      "Custom domain"
+    ],
+    "what_stays_trapped": [
+      "v0 chat prompt history",
+      "Vercel-specific environment variables and Blob/KV integrations must be re-provisioned if leaving Vercel"
+    ],
+    "escape_steps": [
+      "Sync your v0 project to a GitHub repository or download the full version ZIP with deployment files.",
+      "Copy environment variables into a local .env file and test with npm run build.",
+      "Deploy the GitHub repo to Cloudflare Pages, Railway, or your own Vercel account."
+    ],
+    "sources": [
+      {
+        "title": "v0 Official FAQs (GitHub & Code Export)",
+        "url": "https://v0.app/docs/faqs"
+      },
+      {
+        "title": "v0 Docs: Download Version Files API",
+        "url": "https://v0.app/docs/api/platform/reference/chats/download-version"
+      }
+    ]
+  },
+  {
+    "slug": "bolt-new",
+    "name": "Bolt.new (StackBlitz)",
+    "category": "AI Builder",
+    "status": "Active",
+    "shutdown_date": null,
+    "score": 84,
+    "grade": "B+",
+    "verified_date": "2026-12-21",
+    "verdict": "Strong ownership fundamentals: free two-way GitHub sync and ZIP download output standard Vite/React code plus Supabase migrations with minimal Bolt glue.",
+    "summary": "Browser-based AI full-stack builder from StackBlitz outputting standard Vite, React, and Supabase code.",
+    "export_difficulty": "Easy",
+    "recommended_exit": "cloudflare-pages",
+    "rubric": {
+      "code_export": {
+        "score": 24,
+        "max": 25,
+        "label": "Free GitHub Sync + ZIP",
+        "detail": "Two-way GitHub sync and ZIP download are available with no paid-plan gate."
+      },
+      "database_export": {
+        "score": 16,
+        "max": 20,
+        "label": "Supabase Migrations",
+        "detail": "Exports standard Supabase SQL migrations and edge functions; connect your own Supabase account early for clean data ownership."
+      },
+      "auth_portability": {
+        "score": 12,
+        "max": 15,
+        "label": "Supabase Auth Portable",
+        "detail": "If tied to your own Supabase project, user accounts stay intact; otherwise auth config must be recreated."
+      },
+      "domain_dns": {
+        "score": 10,
+        "max": 10,
+        "label": "Full DNS Control",
+        "detail": "Standard custom domain configuration."
+      },
+      "self_hosting": {
+        "score": 15,
+        "max": 20,
+        "label": "Standard Vite + React",
+        "detail": "Exported apps run cleanly on Cloudflare Pages, Vercel, or Netlify after supplying your own .env keys."
+      },
+      "cancellation_window": {
+        "score": 7,
+        "max": 10,
+        "label": "Export Before Cancel",
+        "detail": "Pull your GitHub repo and confirm your database is on your own Supabase project before canceling."
+      }
+    },
+    "what_you_keep": [
+      "Clean Vite + React source code via GitHub or ZIP",
+      "Supabase migration SQL and edge function code",
+      "Custom domain"
+    ],
+    "what_stays_trapped": [
+      "Environment secrets (must be copied manually)",
+      "Any data sitting in Bolt-managed preview databases until dumped"
+    ],
+    "escape_steps": [
+      "Click the GitHub icon in Bolt.new to create a repository and push your latest code (or download a ZIP).",
+      "Ensure your database and auth point to your own Supabase project, or dump the SQL schema and rows.",
+      "Deploy the GitHub repo to Cloudflare Pages or Vercel and paste your environment variables."
+    ],
+    "sources": [
+      {
+        "title": "Bolt.new Code Export & Production Guide",
+        "url": "https://www.minimum-code.com/blog/bolt-export-code"
+      },
+      {
+        "title": "AI App Builder Export Comparison",
+        "url": "https://notjuzapp.com/blogs/export-app-from-ai-app-builder"
+      }
+    ]
+  },
+  {
+    "slug": "lovable",
+    "name": "Lovable",
+    "category": "AI Builder",
+    "status": "Active",
+    "shutdown_date": null,
+    "score": 82,
+    "grade": "B+",
+    "verified_date": "2026-12-21",
+    "verdict": "Clear ownership policy with official two-way GitHub sync and documented self-hosting. Expect manual work to reconfigure OAuth providers, secrets, and Lovable Cloud databases.",
+    "summary": "AI full-stack web builder using React/Vite and Supabase with documented self-hosting paths.",
+    "export_difficulty": "Moderate",
+    "recommended_exit": "supabase",
+    "rubric": {
+      "code_export": {
+        "score": 24,
+        "max": 25,
+        "label": "Two-Way GitHub Sync",
+        "detail": "Official docs state you own your code and can sync to GitHub, clone, and self-host without restriction."
+      },
+      "database_export": {
+        "score": 16,
+        "max": 20,
+        "label": "Database & Storage Export",
+        "detail": "Lovable Cloud databases and storage buckets can be backed up and migrated to your own Supabase instance."
+      },
+      "auth_portability": {
+        "score": 10,
+        "max": 15,
+        "label": "Manual Auth Reconfig",
+        "detail": "Official self-hosting docs note that OAuth providers (Google, GitHub) and auth settings must be manually reconfigured."
+      },
+      "domain_dns": {
+        "score": 10,
+        "max": 10,
+        "label": "Full DNS Control",
+        "detail": "Standard DNS records for custom domains."
+      },
+      "self_hosting": {
+        "score": 15,
+        "max": 20,
+        "label": "Documented Self-Host",
+        "detail": "Frontend runs cleanly on Cloudflare Pages or Vercel; Lovable Cloud backend pieces require manual migration to standalone Supabase."
+      },
+      "cancellation_window": {
+        "score": 7,
+        "max": 10,
+        "label": "Export Before Cancel",
+        "detail": "Sync GitHub and pull database/storage backups before downgrading or deleting a project."
+      }
+    },
+    "what_you_keep": [
+      "Full React/Vite frontend codebase in GitHub",
+      "Database schema, rows, and storage files when exported",
+      "Custom domain"
+    ],
+    "what_stays_trapped": [
+      "OAuth provider configurations and callback URLs (manual reconfiguration)",
+      "Environment variables and secrets stored in Lovable Cloud"
+    ],
+    "escape_steps": [
+      "Enable Lovable's GitHub integration and confirm your latest commit is pushed to your repo.",
+      "Export your Lovable Cloud database backup and storage files into a standalone Supabase project.",
+      "Reconfigure OAuth providers, environment secrets, and deploy the frontend to Cloudflare Pages or Vercel."
+    ],
+    "sources": [
+      {
+        "title": "Lovable Docs: Self-Hosting Your Project Anywhere",
+        "url": "https://docs.lovable.dev/tips-tricks/self-hosting"
+      },
+      {
+        "title": "Lovable Docs: Database Backups and Export",
+        "url": "https://docs.lovable.dev/features/database-backups"
+      },
+      {
+        "title": "Lovable Docs: GitHub Integration",
+        "url": "https://docs.lovable.dev/integrations/git-integration"
+      }
+    ]
+  },
+  {
+    "slug": "tempo",
+    "name": "Tempo (tempo.new)",
+    "category": "AI Builder",
+    "status": "Active",
+    "shutdown_date": null,
+    "score": 80,
+    "grade": "B+",
+    "verified_date": "2026-12-21",
+    "verdict": "Pushes standard React code to GitHub and offers ZIP downloads. Tempo retired its legacy web hosting workflow in favor of a desktop app and CLI in 2026, proving why GitHub sync is mandatory.",
+    "summary": "Visual AI builder for React apps offering GitHub sync, ZIP export, desktop app, and CLI.",
+    "export_difficulty": "Easy",
+    "recommended_exit": "cloudflare-pages",
+    "rubric": {
+      "code_export": {
+        "score": 23,
+        "max": 25,
+        "label": "GitHub Push + ZIP",
+        "detail": "Official migration docs confirm GitHub push and Download ZIP on projects."
+      },
+      "database_export": {
+        "score": 15,
+        "max": 20,
+        "label": "External Backends",
+        "detail": "Connects to external backends like Supabase or Firebase that stay under your control."
+      },
+      "auth_portability": {
+        "score": 12,
+        "max": 15,
+        "label": "External Auth",
+        "detail": "Auth lives in your external provider rather than inside Tempo."
+      },
+      "domain_dns": {
+        "score": 10,
+        "max": 10,
+        "label": "Full DNS Control",
+        "detail": "Deploy to your own domain on Vercel, Netlify, or Cloudflare Pages."
+      },
+      "self_hosting": {
+        "score": 14,
+        "max": 20,
+        "label": "Standard React App",
+        "detail": "Runs locally via standard npm/Node tooling and deploys to any static/React host."
+      },
+      "cancellation_window": {
+        "score": 6,
+        "max": 10,
+        "label": "Web-to-Desktop Shift",
+        "detail": "Tempo sunset its older web workflow in June 2026 and directed users to push to GitHub or download ZIPs."
+      }
+    },
+    "what_you_keep": [
+      "Standard React codebase via GitHub or Download ZIP",
+      "External backend and database connections"
+    ],
+    "what_stays_trapped": [
+      "Tempo-specific visual canvas metadata and web workspace settings"
+    ],
+    "escape_steps": [
+      "Push your project from Tempo's git tab to GitHub, or click Download ZIP.",
+      "Clone locally, run npm install && npm run build to confirm clean compilation.",
+      "Connect the GitHub repository to Cloudflare Pages or Vercel."
+    ],
+    "sources": [
+      {
+        "title": "Tempo Docs: Migrating From Web to Desktop",
+        "url": "https://docs.tempo.new/guides/migrate"
+      },
+      {
+        "title": "Tempo Docs: Quick Start & CLI",
+        "url": "https://docs.tempo.new/guides/install-mcp"
+      }
+    ]
+  },
+  {
+    "slug": "orchids",
+    "name": "Orchids (orchids.app)",
+    "category": "AI Builder",
+    "status": "Active",
+    "shutdown_date": null,
+    "score": 78,
+    "grade": "B+",
+    "verified_date": "2026-12-21",
+    "verdict": "Clean one-click GitHub export from the top navbar lets you take your generated code anywhere, though backend services and environment secrets must be re-wired on exit.",
+    "summary": "AI website and app builder supporting GitHub import and one-click GitHub code export.",
+    "export_difficulty": "Easy",
+    "recommended_exit": "vercel",
+    "rubric": {
+      "code_export": {
+        "score": 23,
+        "max": 25,
+        "label": "GitHub Export Built-In",
+        "detail": "Official FAQ confirms you can transfer code to GitHub via the navbar GitHub icon and use it freely."
+      },
+      "database_export": {
+        "score": 14,
+        "max": 20,
+        "label": "External DB Recommended",
+        "detail": "External databases stay portable; hosted preview data requires manual export."
+      },
+      "auth_portability": {
+        "score": 11,
+        "max": 15,
+        "label": "Manual Auth Reconfig",
+        "detail": "Auth credentials and callback URLs must be updated for your new domain/host."
+      },
+      "domain_dns": {
+        "score": 10,
+        "max": 10,
+        "label": "Full DNS Control",
+        "detail": "Standard DNS configuration."
+      },
+      "self_hosting": {
+        "score": 14,
+        "max": 20,
+        "label": "Standard Web Project",
+        "detail": "Exported GitHub repo deploys to Vercel, Cloudflare Pages, or standard Node hosting."
+      },
+      "cancellation_window": {
+        "score": 6,
+        "max": 10,
+        "label": "Export Before Cancel",
+        "detail": "Push your latest code to GitHub before closing your Orchids account."
+      }
+    },
+    "what_you_keep": [
+      "Full project source code pushed to your GitHub account",
+      "Ability to import and move projects across tools"
+    ],
+    "what_stays_trapped": [
+      "Hosted environment secrets and Orchids one-click deploy settings"
+    ],
+    "escape_steps": [
+      "Click the GitHub icon in the top-right navbar of Orchids to export your repo.",
+      "Clone the repository locally and verify all dependencies in package.json.",
+      "Deploy to Cloudflare Pages or Vercel with your own environment variables."
+    ],
+    "sources": [
+      {
+        "title": "Orchids Official FAQ (Code Export)",
+        "url": "https://docs.orchids.app/faq"
+      },
+      {
+        "title": "Orchids Quickstart Documentation",
+        "url": "https://docs.orchids.app/quickstart"
+      }
+    ]
+  },
+  {
+    "slug": "flutterflow",
+    "name": "FlutterFlow",
+    "category": "No-Code Builder",
+    "status": "Active",
+    "shutdown_date": null,
+    "score": 76,
+    "grade": "B",
+    "verified_date": "2026-12-21",
+    "verdict": "One of the few visual builders that outputs real, compilable Flutter/Dart code to GitHub, but code export is locked behind paid plans.",
+    "summary": "Visual mobile and web app builder exporting Flutter/Dart code on paid tiers.",
+    "export_difficulty": "Moderate",
+    "recommended_exit": "github",
+    "rubric": {
+      "code_export": {
+        "score": 18,
+        "max": 25,
+        "label": "Paid-Tier Code Export",
+        "detail": "Exports clean Dart/Flutter code via CLI or GitHub, but requires a paid Basic or Pro plan (not Free)."
+      },
+      "database_export": {
+        "score": 18,
+        "max": 20,
+        "label": "Your Own Firebase/Supabase",
+        "detail": "Connects directly to your own Firebase or Supabase account so data never lives inside FlutterFlow."
+      },
+      "auth_portability": {
+        "score": 13,
+        "max": 15,
+        "label": "External Auth Owner",
+        "detail": "Users live in your own Firebase Auth or Supabase Auth project."
+      },
+      "domain_dns": {
+        "score": 9,
+        "max": 10,
+        "label": "Full Domain & Store Control",
+        "detail": "You publish to your own Apple App Store, Google Play, and web domains."
+      },
+      "self_hosting": {
+        "score": 13,
+        "max": 20,
+        "label": "Compiles Standalone",
+        "detail": "Exported Flutter projects compile locally with the Flutter SDK, though generated UI code can be verbose to hand-edit."
+      },
+      "cancellation_window": {
+        "score": 5,
+        "max": 10,
+        "label": "Paywall on Downgrade",
+        "detail": "If you drop to the Free plan before exporting, you lose code download and GitHub push access."
+      }
+    },
+    "what_you_keep": [
+      "Full Flutter/Dart source code (exported on a paid plan)",
+      "Your Firebase or Supabase database and user accounts",
+      "App Store and Play Store listings"
+    ],
+    "what_stays_trapped": [
+      "Visual drag-and-drop project file (cannot easily re-import heavy manual edits back into FlutterFlow)"
+    ],
+    "escape_steps": [
+      "While on an active Basic or Pro plan, connect GitHub or use the FlutterFlow CLI to export your Dart codebase.",
+      "Build locally with flutter build to confirm zero missing packages.",
+      "Continue maintaining the app directly in VS Code or Cursor."
+    ],
+    "sources": [
+      {
+        "title": "FlutterFlow Plan Comparison Docs",
+        "url": "https://docs.flutterflow.io/accounts-billing/plan-comparison"
+      },
+      {
+        "title": "FlutterFlow CLI: Exporting Projects",
+        "url": "https://docs.flutterflow.io/flutterflow-cli/exporting/"
+      }
+    ]
+  },
+  {
+    "slug": "replit",
+    "name": "Replit",
+    "category": "AI Builder",
+    "status": "Active",
+    "shutdown_date": null,
+    "score": 74,
+    "grade": "B",
+    "verified_date": "2026-12-21",
+    "verdict": "Code exports cleanly via ZIP or two-way GitHub sync, but Replit's built-in Postgres, App Storage, Replit Auth, and Secrets stay behind and require manual migration.",
+    "summary": "Cloud IDE and AI app builder with clean code export but sticky built-in hosting, database, and auth services.",
+    "export_difficulty": "Moderate",
+    "recommended_exit": "railway",
+    "rubric": {
+      "code_export": {
+        "score": 23,
+        "max": 25,
+        "label": "ZIP + GitHub Sync",
+        "detail": "Download any Repl as a ZIP or enable two-way GitHub sync, including .replit and replit.nix config files."
+      },
+      "database_export": {
+        "score": 12,
+        "max": 20,
+        "label": "Manual DB Migration",
+        "detail": "Built-in Replit Postgres and App Storage do not bundle inside a code export; you must pg_dump and migrate data manually."
+      },
+      "auth_portability": {
+        "score": 9,
+        "max": 15,
+        "label": "Replit Auth Lock-In",
+        "detail": "Apps using Replit Auth must swap to standard OAuth, Supabase Auth, or Clerk when leaving."
+      },
+      "domain_dns": {
+        "score": 10,
+        "max": 10,
+        "label": "Full DNS Control",
+        "detail": "Standard DNS records for custom domains."
+      },
+      "self_hosting": {
+        "score": 13,
+        "max": 20,
+        "label": "Needs Env Re-Wiring",
+        "detail": "Standard Node/Python code runs on Railway, Render, or a VPS once Replit-specific storage, auth, and Nix assumptions are replaced."
+      },
+      "cancellation_window": {
+        "score": 7,
+        "max": 10,
+        "label": "Export Before Cancel",
+        "detail": "Always dump your database and copy all Secrets before downgrading or deleting a Repl."
+      }
+    },
+    "what_you_keep": [
+      "Full source code via ZIP or GitHub",
+      "Git history (when using GitHub sync)",
+      ".replit and replit.nix build references"
+    ],
+    "what_stays_trapped": [
+      "Replit App Storage files (must be downloaded separately)",
+      "Built-in database data (requires manual pg_dump)",
+      "Replit Auth sessions and Secrets"
+    ],
+    "escape_steps": [
+      "Push your code to GitHub or download the project ZIP from Replit.",
+      "Run pg_dump from the Replit shell against your DATABASE_URL and export any App Storage objects.",
+      "Provision Postgres + hosting on Railway or Supabase + Cloudflare Pages, replace Replit Auth if used, and re-enter Secrets."
+    ],
+    "sources": [
+      {
+        "title": "How to Run a Replit Project Locally (What Exports)",
+        "url": "https://zeltro.ai/run-replit-project-locally/"
+      },
+      {
+        "title": "Replit Export Guide: What Stays Behind",
+        "url": "https://opsily.com/hosting/ship/how-to-export-your-app-from-replit"
+      }
+    ]
+  },
+  {
+    "slug": "emergent",
+    "name": "Emergent (emergent.sh)",
+    "category": "AI Builder",
+    "status": "Active",
+    "shutdown_date": null,
+    "score": 70,
+    "grade": "B",
+    "verified_date": "2026-12-21",
+    "verdict": "Pushes standard full-stack code to GitHub on paid plans, but lacks a one-click ZIP download button on free tiers and requires manual mongodump for its preview database.",
+    "summary": "AI full-stack builder with paid GitHub export and MongoDB workspace databases.",
+    "export_difficulty": "Moderate",
+    "recommended_exit": "railway",
+    "rubric": {
+      "code_export": {
+        "score": 18,
+        "max": 25,
+        "label": "Paid GitHub Export",
+        "detail": "Save to GitHub requires a Standard or Pro plan; free users can inspect/copy files manually but get no download button."
+      },
+      "database_export": {
+        "score": 13,
+        "max": 20,
+        "label": "Manual mongodump",
+        "detail": "Preview MongoDB databases must be exported manually via mongodump from the workspace."
+      },
+      "auth_portability": {
+        "score": 11,
+        "max": 15,
+        "label": "App-Level Auth",
+        "detail": "Auth lives in your application code and MongoDB collections once dumped."
+      },
+      "domain_dns": {
+        "score": 9,
+        "max": 10,
+        "label": "Full DNS Control",
+        "detail": "Standard DNS management."
+      },
+      "self_hosting": {
+        "score": 13,
+        "max": 20,
+        "label": "Standard Full-Stack",
+        "detail": "Runs on Railway, Render, or a VPS once MongoDB Atlas and environment variables are wired up."
+      },
+      "cancellation_window": {
+        "score": 6,
+        "max": 10,
+        "label": "Export While Paid",
+        "detail": "Push to GitHub and run mongodump before canceling a Standard or Pro plan."
+      }
+    },
+    "what_you_keep": [
+      "Full repository pushed to GitHub (Standard/Pro)",
+      "MongoDB dump if exported from workspace"
+    ],
+    "what_stays_trapped": [
+      "One-click ZIP export (not offered)",
+      "Environment secrets and hosted preview runtime"
+    ],
+    "escape_steps": [
+      "Connect GitHub under your Emergent profile and click Save to push the latest commit.",
+      "Run mongodump inside the workspace to archive your database collections.",
+      "Restore to MongoDB Atlas and deploy the GitHub repository to Railway or Render."
+    ],
+    "sources": [
+      {
+        "title": "Emergent Help: Export a Full Copy of Your App",
+        "url": "https://help.emergent.sh/export-your-app"
+      },
+      {
+        "title": "How to Export Code and MongoDB From Emergent",
+        "url": "https://spoe.ai/how-to-export/emergent"
+      }
+    ]
+  },
+  {
+    "slug": "base44",
+    "name": "Base44",
+    "category": "AI Builder",
+    "status": "Active",
+    "shutdown_date": null,
+    "score": 64,
+    "grade": "C",
+    "verified_date": "2026-12-21",
+    "verdict": "Code export exists via GitHub sync or ZIP, but it is paywalled behind the $50/mo Builder plan and exported apps rely on Base44 SDK backend calls that must be rewritten to self-host.",
+    "summary": "All-in-one AI app builder with paid-plan GitHub export and proprietary backend SDK dependencies.",
+    "export_difficulty": "Hard",
+    "recommended_exit": "supabase",
+    "rubric": {
+      "code_export": {
+        "score": 16,
+        "max": 25,
+        "label": "Paywalled ($50/mo+)",
+        "detail": "Two-way GitHub sync and ZIP download require the Builder plan or higher ($50/mo or $40/mo billed yearly)."
+      },
+      "database_export": {
+        "score": 12,
+        "max": 20,
+        "label": "Entity Exports",
+        "detail": "App data sits in Base44 managed entities and requires manual export and schema recreation outside Base44."
+      },
+      "auth_portability": {
+        "score": 8,
+        "max": 15,
+        "label": "Base44 Auth Lock",
+        "detail": "Built-in user authentication is tied to Base44's backend and must be replaced on self-host."
+      },
+      "domain_dns": {
+        "score": 10,
+        "max": 10,
+        "label": "Full DNS Control",
+        "detail": "Standard custom domain records."
+      },
+      "self_hosting": {
+        "score": 12,
+        "max": 20,
+        "label": "SDK Refactor Needed",
+        "detail": "Exported frontend code calls Base44 SDK endpoints; true independence requires replacing SDK calls with Supabase or your own API."
+      },
+      "cancellation_window": {
+        "score": 6,
+        "max": 10,
+        "label": "Paywall on Downgrade",
+        "detail": "Export while on the Builder plan before canceling."
+      }
+    },
+    "what_you_keep": [
+      "Frontend React codebase (on Builder plan or higher)",
+      "Exported CSV/JSON entity data",
+      "Custom domain"
+    ],
+    "what_stays_trapped": [
+      "Base44 proprietary backend runtime and SDK integrations",
+      "Built-in user password hashes and auth sessions"
+    ],
+    "escape_steps": [
+      "Ensure you are on the Builder plan or higher and sync your app to GitHub via Developer Tools.",
+      "Export all entity tables from your Base44 dashboard.",
+      "Replace @base44/sdk data and auth calls with Supabase or a custom REST API, then deploy to Cloudflare Pages or Vercel."
+    ],
+    "sources": [
+      {
+        "title": "Base44 Support Docs: Managing Your App with GitHub",
+        "url": "https://docs.base44.com/Integrations/Using-GitHub"
+      },
+      {
+        "title": "Base44 Code Export & Self-Hosting Audit",
+        "url": "https://www.minimum-code.com/blog/base44-export-code"
+      }
+    ]
+  },
+  {
+    "slug": "webflow",
+    "name": "Webflow",
+    "category": "Website Builder",
+    "status": "Active",
+    "shutdown_date": null,
+    "score": 62,
+    "grade": "C",
+    "verified_date": "2026-12-21",
+    "verdict": "Clean static HTML/CSS/JS ZIP export on paid Workspace plans, but CMS collections, forms, site search, memberships, and e-commerce stop working the moment you leave.",
+    "summary": "Visual web design platform offering static code export on paid Workspace plans without CMS or backend logic.",
+    "export_difficulty": "Moderate",
+    "recommended_exit": "cloudflare-pages",
+    "rubric": {
+      "code_export": {
+        "score": 16,
+        "max": 25,
+        "label": "Paid Workspace Only",
+        "detail": "HTML, CSS, JS, and static asset ZIP export requires a paid Workspace plan; Site plans alone do not include it."
+      },
+      "database_export": {
+        "score": 12,
+        "max": 20,
+        "label": "CMS CSV Only",
+        "detail": "CMS items export as CSV files, but collection templates and dynamic pagination do not export."
+      },
+      "auth_portability": {
+        "score": 6,
+        "max": 15,
+        "label": "No Membership Export",
+        "detail": "Webflow user accounts and password hashes cannot be ported directly."
+      },
+      "domain_dns": {
+        "score": 10,
+        "max": 10,
+        "label": "Full DNS Control",
+        "detail": "Standard DNS records."
+      },
+      "self_hosting": {
+        "score": 12,
+        "max": 20,
+        "label": "Static Pages Only",
+        "detail": "Exported static pages host cleanly on Cloudflare Pages, but forms, CMS, search, and e-commerce must be rebuilt."
+      },
+      "cancellation_window": {
+        "score": 6,
+        "max": 10,
+        "label": "Export Before Downgrade",
+        "detail": "Download your ZIP and CMS CSVs while your paid Workspace is active."
+      }
+    },
+    "what_you_keep": [
+      "Clean HTML, CSS, JavaScript, and image assets (paid Workspace)",
+      "CMS content as CSV spreadsheets",
+      "Custom domain"
+    ],
+    "what_stays_trapped": [
+      "Dynamic CMS templates and collection routing",
+      "Webflow Forms, Site Search, Memberships, and E-commerce logic"
+    ],
+    "escape_steps": [
+      "Open Code Export on a paid Workspace plan and download the full site ZIP.",
+      "Export every CMS Collection to CSV and save all uploaded media URLs.",
+      "Deploy static pages to Cloudflare Pages and swap Webflow Forms for a standard form endpoint or static site generator."
+    ],
+    "sources": [
+      {
+        "title": "Webflow Help Center: How to Export Site Code",
+        "url": "https://help.webflow.com/hc/en-us/articles/33961386739347-How-do-I-export-my-Webflow-site-code"
+      },
+      {
+        "title": "Webflow Code Export Audit (What Leaves & What Stays)",
+        "url": "https://www.webflower.co/resources/webflow-export-site-code/"
+      }
+    ]
+  },
+  {
+    "slug": "shopify",
+    "name": "Shopify",
+    "category": "Commerce Builder",
+    "status": "Active",
+    "shutdown_date": null,
+    "score": 60,
+    "grade": "C",
+    "verified_date": "2026-12-21",
+    "verdict": "Your product catalog and customer emails export cleanly via CSV, but Liquid themes only run on Shopify and customer passwords cannot be exported.",
+    "summary": "Hosted e-commerce platform with strong catalog CSV exports and proprietary Liquid storefront/checkout runtime.",
+    "export_difficulty": "Hard",
+    "recommended_exit": "wordpress",
+    "rubric": {
+      "code_export": {
+        "score": 13,
+        "max": 25,
+        "label": "Liquid Theme ZIP",
+        "detail": "You can download your theme files, but Shopify Liquid templates cannot run outside Shopify."
+      },
+      "database_export": {
+        "score": 17,
+        "max": 20,
+        "label": "Full Store CSVs + API",
+        "detail": "Products, customers, orders, and gift cards export as CSV or via the Admin API (note: product images are linked URLs, not bundled files)."
+      },
+      "auth_portability": {
+        "score": 5,
+        "max": 15,
+        "label": "No Password Export",
+        "detail": "Customer accounts export without passwords; shoppers must re-activate or reset passwords on a new store."
+      },
+      "domain_dns": {
+        "score": 10,
+        "max": 10,
+        "label": "Full DNS Control",
+        "detail": "Domains can be pointed or transferred out cleanly."
+      },
+      "self_hosting": {
+        "score": 8,
+        "max": 20,
+        "label": "Proprietary Runtime",
+        "detail": "Checkout, Liquid templates, and Shopify Apps cannot be self-hosted."
+      },
+      "cancellation_window": {
+        "score": 7,
+        "max": 10,
+        "label": "Export Before Close",
+        "detail": "Export all CSVs and archive product image URLs before closing your store."
+      }
+    },
+    "what_you_keep": [
+      "Product, customer, and order CSV exports",
+      "Raw theme assets (images, CSS, JS)",
+      "Custom domain"
+    ],
+    "what_stays_trapped": [
+      "Shopify Checkout, Liquid runtime, and paid app configurations",
+      "Customer passwords and saved payment methods"
+    ],
+    "escape_steps": [
+      "Export Products, Customers, and Orders as CSVs from Shopify Admin.",
+      "Download all product image files locally before closing the store so CDN URLs do not break.",
+      "Import CSVs into WooCommerce (WordPress.org) or a headless commerce stack and notify customers to activate new accounts."
+    ],
+    "sources": [
+      {
+        "title": "Shopify Help Center: Store Backups & Duplication",
+        "url": "https://help.shopify.com/en/manual/shopify-admin/duplicate-store"
+      },
+      {
+        "title": "Shopify Help Center: Exporting Customer Lists",
+        "url": "https://help.shopify.com/en/manual/customers/import-export-customers"
+      }
+    ]
+  },
+  {
+    "slug": "carrd",
+    "name": "Carrd",
+    "category": "Website Builder",
+    "status": "Active",
+    "shutdown_date": null,
+    "score": 60,
+    "grade": "C",
+    "verified_date": "2026-12-21",
+    "verdict": "One-page sites download as clean static HTML/CSS/JS on the affordable Pro Plus plan ($49/yr), making Carrd far easier to leave than heavier hosted builders.",
+    "summary": "Lightweight one-page site builder with clean static HTML download on Pro Plus.",
+    "export_difficulty": "Easy",
+    "recommended_exit": "cloudflare-pages",
+    "rubric": {
+      "code_export": {
+        "score": 17,
+        "max": 25,
+        "label": "Pro Plus HTML Download",
+        "detail": "Downloading a site as static HTML, CSS, and JS requires the Pro Plus plan ($49/yr)."
+      },
+      "database_export": {
+        "score": 10,
+        "max": 20,
+        "label": "No Built-In DB",
+        "detail": "Carrd is static-first with no proprietary database trapping your customer records."
+      },
+      "auth_portability": {
+        "score": 5,
+        "max": 15,
+        "label": "No User Auth",
+        "detail": "Not designed for user accounts or logins."
+      },
+      "domain_dns": {
+        "score": 10,
+        "max": 10,
+        "label": "Full DNS Control",
+        "detail": "Standard DNS records."
+      },
+      "self_hosting": {
+        "score": 12,
+        "max": 20,
+        "label": "Static Host Ready",
+        "detail": "Downloaded ZIP deploys directly to Cloudflare Pages or Netlify; Carrd-hosted form handlers must be replaced."
+      },
+      "cancellation_window": {
+        "score": 6,
+        "max": 10,
+        "label": "Download While Pro Plus",
+        "detail": "Download all site ZIPs before canceling Pro Plus."
+      }
+    },
+    "what_you_keep": [
+      "Clean static HTML, CSS, JS, and images (Pro Plus)",
+      "Custom domain"
+    ],
+    "what_stays_trapped": [
+      "Carrd-hosted contact form routing and Pro Plus embed widgets"
+    ],
+    "escape_steps": [
+      "On Pro Plus, open each site and use the Download option to save the static ZIP.",
+      "Replace any Carrd contact form action with a standard form handler or Cloudflare Worker.",
+      "Upload the extracted folder to Cloudflare Pages and update DNS."
+    ],
+    "sources": [
+      {
+        "title": "Carrd Docs: Downloading a Site",
+        "url": "https://carrd.com/docs/sites/downloading"
+      },
+      {
+        "title": "Carrd Docs: Pro Plans Comparison",
+        "url": "https://carrd.com/docs/pro/plans"
+      }
+    ]
+  },
+  {
+    "slug": "softr",
+    "name": "Softr",
+    "category": "No-Code Builder",
+    "status": "Active",
+    "shutdown_date": null,
+    "score": 52,
+    "grade": "D",
+    "verified_date": "2026-12-21",
+    "verdict": "Zero frontend or app code export, but because Softr often sits on top of your own Airtable, Google Sheets, or Postgres database, your raw data stays portable.",
+    "summary": "No-code portal and app builder over external data sources with no code export.",
+    "export_difficulty": "Hard",
+    "recommended_exit": "cloudflare-pages",
+    "rubric": {
+      "code_export": {
+        "score": 0,
+        "max": 25,
+        "label": "No Code Export",
+        "detail": "Softr does not export HTML, React, or source code."
+      },
+      "database_export": {
+        "score": 18,
+        "max": 20,
+        "label": "External DB + CSV",
+        "detail": "Data stored in your own Airtable, Sheets, or SQL database stays yours; Softr Databases also support CSV export."
+      },
+      "auth_portability": {
+        "score": 8,
+        "max": 15,
+        "label": "User List Only",
+        "detail": "User tables live in your data source, but passwords and magic-link sessions do not transfer."
+      },
+      "domain_dns": {
+        "score": 10,
+        "max": 10,
+        "label": "Full DNS Control",
+        "detail": "Standard DNS configuration."
+      },
+      "self_hosting": {
+        "score": 10,
+        "max": 20,
+        "label": "Must Rebuild UI",
+        "detail": "You keep your database intact, but the entire frontend portal must be rebuilt."
+      },
+      "cancellation_window": {
+        "score": 6,
+        "max": 10,
+        "label": "Data Lives Outside",
+        "detail": "External data sources survive cancellation; export any Softr Database tables first."
+      }
+    },
+    "what_you_keep": [
+      "Underlying Airtable, Google Sheets, or SQL database",
+      "CSV exports of Softr Databases",
+      "Custom domain"
+    ],
+    "what_stays_trapped": [
+      "All frontend blocks, layouts, permissions logic, and user passwords"
+    ],
+    "escape_steps": [
+      "Export any Softr-native Database tables to CSV and verify external Airtable/SQL backups.",
+      "Rebuild the portal UI in Next.js or React connected to Supabase or your existing database.",
+      "Switch DNS records and trigger password reset emails for portal users."
+    ],
+    "sources": [
+      {
+        "title": "Softr Docs: Import and Export in Softr Databases",
+        "url": "https://docs.softr.io/databases/import-export"
+      },
+      {
+        "title": "Softr Docs: Airtable Data Source",
+        "url": "https://docs.softr.io/data-sources/airtable"
+      }
+    ]
+  },
+  {
+    "slug": "framer",
+    "name": "Framer",
+    "category": "Website Builder",
+    "status": "Active",
+    "shutdown_date": null,
+    "score": 48,
+    "grade": "D",
+    "verified_date": "2026-12-21",
+    "verdict": "No built-in source code export to React or GitHub. Framer notes published sites are standard web files you can download or convert via third-party tools, while CMS exports as CSV.",
+    "summary": "Visual design-first website builder with CSV CMS export and no native source code export.",
+    "export_difficulty": "Hard",
+    "recommended_exit": "cloudflare-pages",
+    "rubric": {
+      "code_export": {
+        "score": 8,
+        "max": 25,
+        "label": "No Native Source Export",
+        "detail": "Framer does not natively export editable React/GitHub source code; moving off requires scraping published HTML or third-party export plugins."
+      },
+      "database_export": {
+        "score": 12,
+        "max": 20,
+        "label": "CMS CSV Export",
+        "detail": "CMS collections can be exported to CSV spreadsheets."
+      },
+      "auth_portability": {
+        "score": 5,
+        "max": 15,
+        "label": "Not Applicable / Locked",
+        "detail": "Third-party auth overlays must be re-integrated externally."
+      },
+      "domain_dns": {
+        "score": 10,
+        "max": 10,
+        "label": "Full DNS Control",
+        "detail": "Standard custom domain records."
+      },
+      "self_hosting": {
+        "score": 7,
+        "max": 20,
+        "label": "Hard to Maintain Outside",
+        "detail": "Compiled HTML snapshots are brittle to edit; real migrations typically rebuild in Astro, Next.js, or clean HTML."
+      },
+      "cancellation_window": {
+        "score": 6,
+        "max": 10,
+        "label": "Export While Live",
+        "detail": "Export CMS CSVs and archive published pages before canceling your site plan."
+      }
+    },
+    "what_you_keep": [
+      "CMS text data via CSV",
+      "Published static assets (via archive/plugin)",
+      "Custom domain"
+    ],
+    "what_stays_trapped": [
+      "Editable Framer canvas, animations, breakpoints, and native CMS templates"
+    ],
+    "escape_steps": [
+      "Export all Framer CMS collections to CSV.",
+      "Capture your published pages and asset URLs while the site is live (or use an export converter).",
+      "Rebuild key templates in clean HTML or Astro/Next.js and deploy to Cloudflare Pages."
+    ],
+    "sources": [
+      {
+        "title": "Framer Help: Porting Your Data From Framer",
+        "url": "https://www.framer.com/help/articles/porting-your-data-from-framer/"
+      },
+      {
+        "title": "Framer Code Export Audit",
+        "url": "https://framertonextjs.com/blog/does-framer-support-code-export"
+      }
+    ]
+  },
+  {
+    "slug": "squarespace",
+    "name": "Squarespace",
+    "category": "Website Builder",
+    "status": "Active",
+    "shutdown_date": null,
+    "score": 46,
+    "grade": "D",
+    "verified_date": "2026-12-21",
+    "verdict": "No HTML or template code export. Squarespace only exports a limited WordPress XML file (basic pages and blog posts) and product CSVs, leaving your design and logins behind.",
+    "summary": "Closed hosted website builder with limited WordPress XML and product CSV exports.",
+    "export_difficulty": "Hard",
+    "recommended_exit": "wordpress",
+    "rubric": {
+      "code_export": {
+        "score": 0,
+        "max": 25,
+        "label": "No Code Export",
+        "detail": "You cannot export HTML, CSS, or Squarespace templates."
+      },
+      "database_export": {
+        "score": 13,
+        "max": 20,
+        "label": "Limited XML + Product CSV",
+        "detail": "Exports one WordPress-formatted .xml file (blog posts, basic text pages) and a products .csv; albums, index pages, and custom layouts do not export cleanly."
+      },
+      "auth_portability": {
+        "score": 5,
+        "max": 15,
+        "label": "No Member Passwords",
+        "detail": "Member areas and customer logins cannot be transferred with passwords."
+      },
+      "domain_dns": {
+        "score": 10,
+        "max": 10,
+        "label": "Full DNS Control",
+        "detail": "Domains can be unlocked and transferred or repointed via DNS."
+      },
+      "self_hosting": {
+        "score": 10,
+        "max": 20,
+        "label": "Must Rebuild Design",
+        "detail": "Content can be imported into WordPress.org, but design and styling must be rebuilt from scratch."
+      },
+      "cancellation_window": {
+        "score": 8,
+        "max": 10,
+        "label": "Export Before Renewal",
+        "detail": "Generate the XML and CSV exports before canceling your subscription."
+      }
+    },
+    "what_you_keep": [
+      "Blog posts and basic pages via WordPress XML",
+      "Product catalog via CSV",
+      "Custom domain"
+    ],
+    "what_stays_trapped": [
+      "Site design, templates, CSS styling, and interactive blocks",
+      "Customer logins, member areas, and scheduling workflows"
+    ],
+    "escape_steps": [
+      "Go to Settings > Import & Export Content > Export and download the WordPress .xml file.",
+      "Export your Products and Contacts as CSV files separately.",
+      "Import the XML into self-hosted WordPress.org or convert content to Markdown for a static site on Cloudflare Pages."
+    ],
+    "sources": [
+      {
+        "title": "Squarespace Help Center: Export Your Site Content",
+        "url": "https://support.squarespace.com/hc/en-us/articles/206566687-Export-your-site-content"
+      },
+      {
+        "title": "Squarespace Help Center: Import and Export Limits",
+        "url": "https://support.squarespace.com/hc/en-us/articles/205814028-Import-to-and-export-from-your-site"
+      }
+    ]
+  },
+  {
+    "slug": "glide",
+    "name": "Glide",
+    "category": "No-Code Builder",
+    "status": "Active",
+    "shutdown_date": null,
+    "score": 42,
+    "grade": "F",
+    "verified_date": "2026-12-21",
+    "verdict": "Zero source code export. Individual data tables export to CSV (or live in your own Google Sheets/Airtable), but every screen, action, and login stays locked inside Glide.",
+    "summary": "No-code internal tool and app builder with table CSV exports and zero code portability.",
+    "export_difficulty": "Very Hard",
+    "recommended_exit": "supabase",
+    "rubric": {
+      "code_export": {
+        "score": 0,
+        "max": 25,
+        "label": "No Code Export",
+        "detail": "Glide provides no way to export React, HTML, or mobile source code."
+      },
+      "database_export": {
+        "score": 15,
+        "max": 20,
+        "label": "Table CSV / External Sheet",
+        "detail": "Any Glide Table exports to CSV, and apps backed by Google Sheets or Airtable keep data outside Glide."
+      },
+      "auth_portability": {
+        "score": 5,
+        "max": 15,
+        "label": "Emails Only",
+        "detail": "User email lists export via CSV, but PIN/SSO auth flows must be rebuilt."
+      },
+      "domain_dns": {
+        "score": 10,
+        "max": 10,
+        "label": "Full DNS Control",
+        "detail": "Custom domains point via standard DNS."
+      },
+      "self_hosting": {
+        "score": 6,
+        "max": 20,
+        "label": "Complete Rebuild",
+        "detail": "Leaving Glide requires rebuilding the entire application UI and workflow logic."
+      },
+      "cancellation_window": {
+        "score": 6,
+        "max": 10,
+        "label": "Export Tables First",
+        "detail": "Download every Glide Table as CSV before canceling."
+      }
+    },
+    "what_you_keep": [
+      "CSV exports of each data table",
+      "Connected Google Sheets or Airtable bases",
+      "Custom domain"
+    ],
+    "what_stays_trapped": [
+      "All app screens, computed columns, actions, automations, and user sessions"
+    ],
+    "escape_steps": [
+      "Open the Data tab in Glide and export every Glide Table to CSV.",
+      "Document computed columns and multi-step actions before canceling access.",
+      "Load CSVs into Supabase Postgres and rebuild the app UI in Next.js or React."
+    ],
+    "sources": [
+      {
+        "title": "Glide Official Docs: Exporting Data to CSV",
+        "url": "https://www.glideapps.com/docs/data"
+      },
+      {
+        "title": "Glide Code Export Audit",
+        "url": "https://bubbletocode.com/migrate/glide-code-export"
+      }
+    ]
+  },
+  {
+    "slug": "wix",
+    "name": "Wix",
+    "category": "Website Builder",
+    "status": "Active",
+    "shutdown_date": null,
+    "score": 40,
+    "grade": "F",
+    "verified_date": "2026-12-21",
+    "verdict": "Classic Wix sites cannot be exported to external hosts at all. Wix Studio Two introduced a Beta React code export feature, but standard Wix apps, bookings, and databases stay trapped.",
+    "summary": "Proprietary hosted website builder with zero classic site export and a Beta-only Studio Two React export.",
+    "export_difficulty": "Very Hard",
+    "recommended_exit": "wordpress",
+    "rubric": {
+      "code_export": {
+        "score": 5,
+        "max": 25,
+        "label": "None on Classic (Beta in Studio Two)",
+        "detail": "Standard Wix sites cannot be exported to external hosting. Only Wix Studio Two offers a Beta React code export with limitations."
+      },
+      "database_export": {
+        "score": 11,
+        "max": 20,
+        "label": "Manual CSV Exports",
+        "detail": "Contacts, store products, and CMS collections export individually as CSVs."
+      },
+      "auth_portability": {
+        "score": 4,
+        "max": 15,
+        "label": "No Password Export",
+        "detail": "Site member passwords cannot be exported."
+      },
+      "domain_dns": {
+        "score": 10,
+        "max": 10,
+        "label": "Full DNS Control",
+        "detail": "Domains can be transferred out or repointed."
+      },
+      "self_hosting": {
+        "score": 4,
+        "max": 20,
+        "label": "Proprietary Ecosystem",
+        "detail": "Classic Wix layouts, Wix Bookings, Wix Stores, and Velo backend code cannot run outside Wix."
+      },
+      "cancellation_window": {
+        "score": 6,
+        "max": 10,
+        "label": "Export Before Cancel",
+        "detail": "Export all CSVs and copy page text while your site is still published."
+      }
+    },
+    "what_you_keep": [
+      "Contacts, products, and CMS CSVs",
+      "Domain name (after unlocking/transfer)",
+      "Beta React source (Studio Two only)"
+    ],
+    "what_stays_trapped": [
+      "Classic Wix designs, templates, and Velo backend functions",
+      "Wix Stores checkout, Bookings, and member passwords"
+    ],
+    "escape_steps": [
+      "Export Contacts, Products, and CMS collections to CSV from your Wix dashboard.",
+      "Archive every live URL and SEO redirect map before taking the Wix site down.",
+      "Rebuild on WordPress.org or Cloudflare Pages and point DNS to your new host."
+    ],
+    "sources": [
+      {
+        "title": "Wix Help Center: Exporting or Embedding Your Site Elsewhere",
+        "url": "https://support.wix.com/en/article/exporting-or-embedding-your-wix-site-elsewhere"
+      },
+      {
+        "title": "Wix Studio Two Docs: About Exporting Your Site to Code (Beta)",
+        "url": "https://dev.wix.com/docs/studio-two/code-your-site/export-your-site/about-exporting-your-site-to-code"
+      }
+    ]
+  },
+  {
+    "slug": "bubble",
+    "name": "Bubble",
+    "category": "No-Code Builder",
+    "status": "Active",
+    "shutdown_date": null,
+    "score": 36,
+    "grade": "F",
+    "verified_date": "2026-12-21",
+    "verdict": "Maximum application lock-in: Bubble exports your database as CSV, JSON, or NDJSON, but zero source code, zero workflows, and zero user passwords can leave Bubble's cloud.",
+    "summary": "Proprietary visual web app platform with data export but zero source code or runtime portability.",
+    "export_difficulty": "Very Hard",
+    "recommended_exit": "supabase",
+    "rubric": {
+      "code_export": {
+        "score": 0,
+        "max": 25,
+        "label": "Zero Source Code Export",
+        "detail": "Bubble apps run exclusively on Bubble's proprietary engine; you cannot export HTML, JS, or backend code."
+      },
+      "database_export": {
+        "score": 15,
+        "max": 20,
+        "label": "CSV / JSON / NDJSON",
+        "detail": "Official docs confirm database tables export to CSV, JSON, or Newline-Delimited JSON (NDJSON)."
+      },
+      "auth_portability": {
+        "score": 3,
+        "max": 15,
+        "label": "No Password Export",
+        "detail": "User emails export, but password hashes cannot be exported; every user must reset their password."
+      },
+      "domain_dns": {
+        "score": 10,
+        "max": 10,
+        "label": "Full DNS Control",
+        "detail": "Standard DNS management."
+      },
+      "self_hosting": {
+        "score": 2,
+        "max": 20,
+        "label": "Cannot Self-Host",
+        "detail": "Leaving Bubble requires a full engineering rebuild of frontend views, workflows, and plugin behavior."
+      },
+      "cancellation_window": {
+        "score": 6,
+        "max": 10,
+        "label": "Export Before Cancel",
+        "detail": "Export all data types in JSON/CSV and download uploaded S3 files before closing your plan."
+      }
+    },
+    "what_you_keep": [
+      "Database tables exported as CSV, JSON, or NDJSON",
+      "Custom domain"
+    ],
+    "what_stays_trapped": [
+      "100% of UI layouts, workflows, backend schedules, and plugins",
+      "User password hashes and active login sessions"
+    ],
+    "escape_steps": [
+      "Navigate to Data > App Data in Bubble and export every data type as JSON or CSV.",
+      "Download all uploaded user files referenced by Bubble's file URLs so links do not die on cancellation.",
+      "Rebuild the application in Next.js/React + Supabase Postgres (or hire a Migration Pro) and run a coordinated user password-reset cutover."
+    ],
+    "sources": [
+      {
+        "title": "Bubble Manual: Exporting Data (CSV, JSON, NDJSON)",
+        "url": "https://manual.bubble.io/help-guides/data/the-database/export-import-data/exporting-data"
+      },
+      {
+        "title": "Bubble Support: Can I Export My Data?",
+        "url": "https://bubble.io/support/en/articles/8689003-can-i-export-my-data-from-the-bubble-platform"
+      }
+    ]
+  },
+  {
+    "slug": "anything",
+    "name": "Anything (formerly Create)",
+    "category": "Shutdown Watch",
+    "status": "SHUTDOWN WATCH",
+    "shutdown_date": "2027-01-04",
+    "score": 28,
+    "grade": "F",
+    "verified_date": "2026-12-21",
+    "verdict": "ACTIVE SHUTDOWN: Sign-ups are closed, the editor turned off Dec 11, 2026, hosting shuts off Jan 4, 2027, and unexported projects are permanently deleted Mar 4, 2027. Export immediately at anything.com/migrate.",
+    "summary": "AI app builder (formerly create.xyz) shutting down hosting on Jan 4, 2027 with permanent deletion Mar 4, 2027.",
+    "export_difficulty": "Urgent",
+    "recommended_exit": "railway",
+    "rubric": {
+      "code_export": {
+        "score": 14,
+        "max": 25,
+        "label": "Emergency ZIP Export",
+        "detail": "anything.com/migrate emails a ZIP with code, database, assets, and secrets on both free and paid plans until March 4, 2027."
+      },
+      "database_export": {
+        "score": 8,
+        "max": 20,
+        "label": "Bundled Until Mar 4",
+        "detail": "Database dump is included in the migration ZIP, but must be restored to your own Postgres host before deletion."
+      },
+      "auth_portability": {
+        "score": 2,
+        "max": 15,
+        "label": "Reconfigure Required",
+        "detail": "OAuth callbacks, sessions, and hosted auth URLs break when hosting stops Jan 4, 2027."
+      },
+      "domain_dns": {
+        "score": 4,
+        "max": 10,
+        "label": "Repoint Before Jan 4",
+        "detail": "Custom domains pointing at Anything go offline Jan 4, 2027 unless repointed."
+      },
+      "self_hosting": {
+        "score": 0,
+        "max": 20,
+        "label": "Platform Shutting Down",
+        "detail": "Editor is already off (Dec 11, 2026); hosting ends Jan 4, 2027. Users must migrate to Replit or self-host on Railway/Vercel."
+      },
+      "cancellation_window": {
+        "score": 0,
+        "max": 10,
+        "label": "Deleted Mar 4, 2027",
+        "detail": "Unexported projects are permanently deleted on March 4, 2027."
+      }
+    },
+    "what_you_keep": [
+      "Full migration ZIP (code, database, assets, secrets) if exported before Mar 4, 2027",
+      "Direct Replit transfer option via anything.com/migrate",
+      "Custom domain"
+    ],
+    "what_stays_trapped": [
+      "Live hosting ends permanently Jan 4, 2027",
+      "All unexported projects are permanently erased Mar 4, 2027"
+    ],
+    "escape_steps": [
+      "Sign in immediately and open anything.com/migrate.",
+      "Choose Export your files (emailed ZIP containing code, database, assets, and secrets) on every single project, even if you also test the Replit transfer.",
+      "Push the unzipped code to your own GitHub repo, restore the database to Supabase or Railway, and repoint DNS before January 4, 2027."
+    ],
+    "sources": [
+      {
+        "title": "Anything Shutdown Dates & Migration Guide",
+        "url": "https://genvibe.pro/blog/anything-shutting-down"
+      },
+      {
+        "title": "Anything App Builder Shutdown Export Guide",
+        "url": "https://notjuzapp.com/blogs/anything-app-builder-shutdown-export-guide"
+      }
+    ]
+  },
+  {
+    "slug": "rocket-new",
+    "name": "Rocket.new (formerly DhiWise)",
+    "category": "Shutdown Watch",
+    "status": "SHUTDOWN WATCH",
+    "shutdown_date": "2026-12-31",
+    "score": 22,
+    "grade": "F",
+    "verified_date": "2026-12-21",
+    "verdict": "EMERGENCY SHUTDOWN (10 DAYS LEFT): Rocket.new closes permanently on December 31, 2026. All accounts, projects, data, and hosted custom-domain sites go offline permanently on Dec 31.",
+    "summary": "AI app builder (formerly DhiWise) shutting down completely on December 31, 2026.",
+    "export_difficulty": "Urgent",
+    "recommended_exit": "cloudflare-pages",
+    "rubric": {
+      "code_export": {
+        "score": 12,
+        "max": 25,
+        "label": "Open Only Until Dec 31",
+        "detail": "Credit features ended Dec 5; GitHub sync, project downloads, and APK downloads stay available only until December 31, 2026."
+      },
+      "database_export": {
+        "score": 5,
+        "max": 20,
+        "label": "Must Save Before Dec 31",
+        "detail": "All hosted project data becomes permanently inaccessible on December 31, 2026."
+      },
+      "auth_portability": {
+        "score": 2,
+        "max": 15,
+        "label": "Manual Re-Wiring",
+        "detail": "Phone app AI features and hosted auth endpoints stop working unless self-hosted."
+      },
+      "domain_dns": {
+        "score": 3,
+        "max": 10,
+        "label": "Sites Die Dec 31",
+        "detail": "Hosted websites including custom domains go offline permanently on Dec 31, 2026."
+      },
+      "self_hosting": {
+        "score": 0,
+        "max": 20,
+        "label": "Closing Dec 31, 2026",
+        "detail": "Platform shuts down completely on Dec 31, 2026; move exported repos to GitHub + Cloudflare Pages/Vercel immediately."
+      },
+      "cancellation_window": {
+        "score": 0,
+        "max": 10,
+        "label": "33-Day Shutdown Notice",
+        "detail": "Emailed users Nov 28, 2026 for a Dec 31, 2026 full shutdown."
+      }
+    },
+    "what_you_keep": [
+      "Project downloads, GitHub sync repos, and Android APK downloads pulled before Dec 31, 2026",
+      "Custom domain"
+    ],
+    "what_stays_trapped": [
+      "All accounts, unexported projects, and hosted data after December 31, 2026",
+      "Hosted AI features inside mobile apps unless re-pointed to your own API keys"
+    ],
+    "escape_steps": [
+      "Log in to rocket.new today and sync every project to GitHub AND download local ZIP archives plus any Android APKs.",
+      "Export any connected databases, environment variables, and API keys.",
+      "Deploy your GitHub repository to Cloudflare Pages or Vercel and update custom domain DNS records before December 31, 2026."
+    ],
+    "sources": [
+      {
+        "title": "Rocket.new Shuts Down December 31: Export & Timeline",
+        "url": "https://enjoy.dev/blog/rocket-shutdown-december-31/"
+      },
+      {
+        "title": "Rocket.new Shutdown Checklist (Dec 5 & Dec 31)",
+        "url": "https://dev.to/genvibe/rocketnew-shutdown-checklist-what-to-save-before-december-5-and-december-31-4bde"
+      }
+    ]
+  },
+  {
+    "slug": "mocha",
+    "name": "Mocha (getmocha.com)",
+    "category": "Shutdown Watch",
+    "status": "SHUT DOWN",
+    "shutdown_date": "2026-08-01",
+    "score": 18,
+    "grade": "F",
+    "verified_date": "2026-12-21",
+    "verdict": "SHUT DOWN AUGUST 1, 2026: Mocha closed after two years and recommended migrating users to Anything, which then announced its own shutdown for January 4, 2027. A textbook double lock-in warning.",
+    "summary": "AI app builder that shut down August 1, 2026 after recommending migration to Anything (now also shutting down).",
+    "export_difficulty": "Closed",
+    "recommended_exit": "cloudflare-pages",
+    "rubric": {
+      "code_export": {
+        "score": 8,
+        "max": 25,
+        "label": "Export Window Closed",
+        "detail": "Mocha released a manual export tool prior to shutting down on August 1, 2026."
+      },
+      "database_export": {
+        "score": 5,
+        "max": 20,
+        "label": "Export Window Closed",
+        "detail": "Required manual data export prior to August 1, 2026."
+      },
+      "auth_portability": {
+        "score": 2,
+        "max": 15,
+        "label": "Hosted Auth Terminated",
+        "detail": "Mocha hosted auth, databases, and backends shut down August 1, 2026."
+      },
+      "domain_dns": {
+        "score": 3,
+        "max": 10,
+        "label": "Domain Only",
+        "detail": "Only external domain registrations survived if not exported."
+      },
+      "self_hosting": {
+        "score": 0,
+        "max": 20,
+        "label": "Platform Shut Down",
+        "detail": "Service shut down August 1, 2026. Users who took the official $20-credit transfer to Anything now face Anything's Jan 4, 2027 shutdown."
+      },
+      "cancellation_window": {
+        "score": 0,
+        "max": 10,
+        "label": "78-Day Sunset Notice",
+        "detail": "Announced May 15, 2026 for an August 1, 2026 closure."
+      }
+    },
+    "what_you_keep": [
+      "Manual code/data exports downloaded before August 1, 2026",
+      "Projects transferred to Anything (must now be exported from anything.com/migrate before Jan 4 / Mar 4, 2027)"
+    ],
+    "what_stays_trapped": [
+      "All unexported Mocha apps, databases, and hosted backends"
+    ],
+    "escape_steps": [
+      "If you migrated your Mocha app to Anything, go to anything.com/migrate immediately to pull your full ZIP before January 4, 2027.",
+      "If you saved a manual Mocha export archive, push it to GitHub and deploy to Cloudflare Pages or Railway.",
+      "Never migrate from one closed AI builder directly into another closed builder without keeping a GitHub repository as your source of truth."
+    ],
+    "sources": [
+      {
+        "title": "Mocha Official Blog: Mocha Is Shutting Down August 1, 2026",
+        "url": "https://getmocha.com/blog/mocha-shutdown/"
+      },
+      {
+        "title": "Vibe Coding Platforms Shutting Down (2026 List)",
+        "url": "https://swiftspeed.app/vibe-coding-platforms-shutting-down"
+      }
+    ]
+  }
+]
