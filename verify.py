@@ -20,18 +20,32 @@ SITE = "https://lockinindex.com"
 FORBIDDEN = {
     "em dash": chr(0x2014),
     "en dash": chr(0x2013),
-    "&mdash;": "&" + "mdash;",
-    "&ndash;": "&" + "ndash;",
-    "&#8212;": "&#" + "8212;",
-    "&#8211;": "&#" + "8211;",
-    "&#x2014;": "&#x" + "2014;",
-    "&#x2013;": "&#x" + "2013;",
+    "mdash entity": "&" + "mdash;",
+    "ndash entity": "&" + "ndash;",
+    "decimal em dash entity": "&#" + "8212;",
+    "decimal en dash entity": "&#" + "8211;",
+    "hex em dash entity": "&#x" + "2014;",
+    "hex en dash entity": "&#x" + "2013;",
 }
+# Hex entities are case-insensitive in HTML, so match those case-insensitively too.
+FORBIDDEN_CI = {"hex em dash entity", "hex en dash entity"}
 BANNED_PHRASES = ["this page covers", "this guide", "who this is for", "linkedin", "lorem ipsum",
                   "deloitte", "d-ice", "saudi"]
 # Privacy terms that must never appear in the generator or data sources either.
 PRIVACY_PHRASES = ["deloitte", "d-ice", "saudi", "linkedin"]
 TEXT_EXT = {".html", ".css", ".js", ".json", ".xml", ".txt", ".svg", ""}
+# Optional fulfillment sources: scanned for dashes and privacy terms when present.
+OPTIONAL_SOURCES = ["fulfill_audit.py", "FULFILLMENT_PLAYBOOK.md"]
+# Promise words allowed only inside the Scope & Terms notice, which negates them.
+PROMISE_WORDS = re.compile(r"guarantee|warranty|legal advice", re.I)
+SCOPE_BLOCK = re.compile(r'<aside class="scope-terms".*?</aside>', re.S)
+SCOPE_HEAD = ("Scope &amp; Terms", "Scope & Terms")
+LIABILITY_CAP = "Total liability for any claim is strictly capped at the fee paid for the report or blueprint"
+NOINDEX = '<meta name="robots" content="noindex">'
+STRIPE_PAGES = {
+    "pros/get-listed/index.html": ["founding_pro_monthly", "featured_partner_monthly"],
+    "audit/index.html": ["carve_out_report_once", "exit_blueprint_once"],
+}
 
 
 class PageParser(HTMLParser):
@@ -107,12 +121,13 @@ def main():
 
     # 1. Forbidden characters and phrases, in dist/ and in the generator sources.
     sources = [ROOT / "build.py", ROOT / "verify.py"] + sorted((ROOT / "data").glob("*.json"))
+    sources += [ROOT / name for name in OPTIONAL_SOURCES if (ROOT / name).is_file()]
     for f in files + sources:
-        if f.suffix not in TEXT_EXT:
+        if f.is_relative_to(DIST) and f.suffix not in TEXT_EXT:
             continue
         text = f.read_text(encoding="utf-8")
         for name, needle in FORBIDDEN.items():
-            n = text.count(needle)
+            n = text.lower().count(needle.lower()) if name in FORBIDDEN_CI else text.count(needle)
             if n:
                 failures.append(f"{f.relative_to(ROOT)}: {n} x {name}")
         low = text.lower()
@@ -124,6 +139,9 @@ def main():
             for phrase in BANNED_PHRASES:
                 if phrase in low:
                     failures.append(f"{f.relative_to(ROOT)}: banned phrase '{phrase}'")
+            outside = SCOPE_BLOCK.sub("", text)
+            for word in sorted({m.group(0).lower() for m in PROMISE_WORDS.finditer(outside)}):
+                failures.append(f"{f.relative_to(ROOT)}: '{word}' outside the Scope & Terms notice")
 
     # 2. Parse every page; JSON-LD must exist and be valid.
     ld_count = 0
@@ -171,14 +189,20 @@ def main():
                 if tp is not None and frag not in tp.ids:
                     failures.append(f"{f.relative_to(ROOT)}: missing anchor #{frag} in {href}")
 
-    # 4. Sitemap covers every indexable page.
-    pages = {url_path(f) for f in html_files if f.name == "index.html"}
+    # 4. Sitemap covers every indexable page (noindex pages stay out).
+    noindexed = {url_path(f) for f in html_files if f.name == "index.html" and NOINDEX in f.read_text(encoding="utf-8")}
+    pages = {url_path(f) for f in html_files if f.name == "index.html"} - noindexed
     try:
         tree = ET.parse(DIST / "sitemap.xml")
         ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
         locs = {e.text[len(SITE):] for e in tree.getroot().findall("s:url/s:loc", ns)}
         if locs != pages:
             failures.append(f"sitemap mismatch: missing {sorted(pages - locs)}, extra {sorted(locs - pages)}")
+        for must in ("/audit/confirmed/", "/pros/confirmed/"):
+            if must not in noindexed:
+                failures.append(f"{must} must carry a noindex robots meta")
+            if must in locs:
+                failures.append(f"{must} must not be in sitemap.xml")
     except (ET.ParseError, FileNotFoundError) as e:
         failures.append(f"sitemap.xml: {e}")
 
@@ -186,19 +210,34 @@ def main():
     builders = json.loads((ROOT / "data" / "builders.json").read_text(encoding="utf-8"))
     required = ["index.html", "escape/index.html", "escape/rocket-new/index.html", "escape/anything/index.html",
                 "escape/mocha/index.html", "pros/index.html", "pros/get-listed/index.html",
-                "pros/confirmed/index.html", "methodology/index.html", "about/index.html",
+                "pros/confirmed/index.html", "audit/index.html", "audit/confirmed/index.html", "methodology/index.html", "about/index.html",
                 "sitemap.xml", "robots.txt", "llms.txt", "llms-full.txt", "_headers"]
     required += [f"builders/{b['slug']}/index.html" for b in builders]
     for r in required:
         if not (DIST / r).is_file():
             failures.append(f"missing required file dist/{r}")
 
-    # 6. Stripe links come straight from data/affiliates.json.
+    # 6. Stripe links come straight from data/affiliates.json, each on its sales page.
     aff = json.loads((ROOT / "data" / "affiliates.json").read_text(encoding="utf-8"))
-    gl = (DIST / "pros/get-listed/index.html").read_text(encoding="utf-8")
-    for key, plan in aff["stripe"].items():
-        if plan["url"] not in gl:
-            failures.append(f"get-listed page is missing Stripe link for {key}")
+    for rel, keys in STRIPE_PAGES.items():
+        fp = DIST / rel
+        text = fp.read_text(encoding="utf-8") if fp.is_file() else ""
+        for key in keys:
+            plan = aff["stripe"].get(key)
+            if plan is None:
+                failures.append(f"data/affiliates.json is missing stripe.{key}")
+            elif plan["url"] not in text:
+                failures.append(f"dist/{rel} is missing Stripe link for {key}")
+
+    # 6b. Exit audit pages carry the Scope & Terms notice and the liability cap.
+    for rel in ("audit/index.html", "audit/confirmed/index.html"):
+        fp = DIST / rel
+        text = fp.read_text(encoding="utf-8") if fp.is_file() else ""
+        block = " ".join(SCOPE_BLOCK.findall(text))
+        if not any(h in block for h in SCOPE_HEAD):
+            failures.append(f"dist/{rel}: missing Scope & Terms notice")
+        if LIABILITY_CAP not in block:
+            failures.append(f"dist/{rel}: missing liability cap sentence in Scope & Terms")
 
     # 7. llms.txt mentions every builder.
     llms = (DIST / "llms.txt").read_text(encoding="utf-8")
@@ -217,7 +256,8 @@ def main():
         for x in failures:
             print("  - " + x)
         return 1
-    print("\nPASS: zero em/en dashes, valid JSON-LD on every page, zero broken internal links.")
+    print("\nPASS: zero em/en dashes, valid JSON-LD on every page, zero broken internal links, "
+          "promise words only inside Scope & Terms.")
     return 0
 
 
