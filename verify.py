@@ -27,7 +27,10 @@ FORBIDDEN = {
     "&#x2014;": "&#x" + "2014;",
     "&#x2013;": "&#x" + "2013;",
 }
-BANNED_PHRASES = ["this page covers", "this guide", "who this is for", "linkedin", "lorem ipsum"]
+BANNED_PHRASES = ["this page covers", "this guide", "who this is for", "linkedin", "lorem ipsum",
+                  "deloitte", "d-ice", "saudi"]
+# Privacy terms that must never appear in the generator or data sources either.
+PRIVACY_PHRASES = ["deloitte", "d-ice", "saudi", "linkedin"]
 TEXT_EXT = {".html", ".css", ".js", ".json", ".xml", ".txt", ".svg", ""}
 
 
@@ -112,8 +115,12 @@ def main():
             n = text.count(needle)
             if n:
                 failures.append(f"{f.relative_to(ROOT)}: {n} x {name}")
+        low = text.lower()
+        if f.name != "verify.py" and not f.is_relative_to(DIST):
+            for phrase in PRIVACY_PHRASES:
+                if phrase in low:
+                    failures.append(f"{f.relative_to(ROOT)}: privacy term '{phrase}'")
         if f.is_relative_to(DIST):
-            low = text.lower()
             for phrase in BANNED_PHRASES:
                 if phrase in low:
                     failures.append(f"{f.relative_to(ROOT)}: banned phrase '{phrase}'")
