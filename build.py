@@ -10,6 +10,7 @@ Usage: python3 build.py
 import hashlib
 import html
 import json
+import re
 import shutil
 from datetime import date
 from pathlib import Path
@@ -948,6 +949,48 @@ ol.steps li::before{content:counter(s,decimal-leading-zero);display:inline-flex;
 .creds{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
 .creds span{font:500 12px/1 var(--mono);color:#E2E8F0;background:rgba(255,255,255,.06);border:1px solid var(--line-d);border-radius:999px;padding:7px 11px}
 
+/* ---------- exit audits */
+.audit-cta{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px 24px;align-items:center;padding:18px 22px 18px 24px;position:relative;overflow:hidden}
+.audit-cta::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--blue),var(--ok))}
+.audit-cta .eyebrow{color:var(--blue);margin-bottom:4px}
+.card.audit-cta h2{font-size:17px;line-height:1.35;letter-spacing:-.01em}
+.audit-cta .ac-sub{margin:5px 0 0;font-size:13.5px;color:var(--mute);max-width:70ch}
+.ac-side{display:flex;align-items:center;gap:12px}
+.ac-tiers{display:flex;gap:6px}
+.ac-tiers span{display:flex;flex-direction:column;gap:2px;font:500 10px/1.2 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#F8FAFC;white-space:nowrap}
+.ac-tiers b{font:600 15px/1.15 var(--mono);color:var(--ink);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.price .eta{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;font:500 12px/1.3 var(--mono);color:var(--ink2);background:#F1F5F9;border:1px solid var(--line);border-radius:999px;padding:5px 10px;margin:0 0 12px}
+.price .eta i{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+.price .fit{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
+.price .fit a{font:500 12px/1 var(--sans);color:var(--ink2);background:#fff;border:1px solid var(--line2);border-radius:6px;padding:5px 7px}
+.price .fit a:hover{border-color:var(--blue);color:var(--blue-h);text-decoration:none}
+.price.dil{border-color:rgba(15,23,42,.32);box-shadow:0 0 0 4px rgba(15,23,42,.05),var(--sh3)}
+.price.dil::before{content:"";position:absolute;left:-1px;right:-1px;top:-1px;height:3px;border-radius:12px 12px 0 0;background:var(--ob2)}
+.price.dil .ribbon{display:inline-flex;align-items:center;gap:6px;background:var(--ob2)}
+.price.dil .ribbon i{width:6px;height:6px;border-radius:50%;background:var(--ok-l)}
+.price-note{margin:14px 0 0;font-size:13.5px;color:var(--mute)}
+.doc{overflow:hidden}
+.doc-bar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;padding:12px 20px;background:var(--ob2);color:#94A3B8;font:500 11.5px/1.3 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.doc-bar b{color:#fff;font-weight:600}
+.doc-meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line);background:#FBFCFE}
+.doc-meta div{padding:10px 20px;border-right:1px solid var(--line);min-width:0}
+.doc-meta div:last-child{border-right:0}
+.doc-meta .k{display:block;font:500 10.5px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.doc-meta .v{display:block;font:600 13.5px/1.4 var(--mono);color:var(--ink);margin-top:2px;font-variant-numeric:tabular-nums}
+.mods{list-style:none;padding:4px 20px}
+.mods li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:4px 16px;padding:13px 0;border-top:1px solid var(--line);align-items:start}
+.mods li:first-child{border-top:0}
+.mods .n{font:600 12.5px/1 var(--mono);color:var(--blue-h);background:var(--blue-t);border-radius:6px;padding:6px 0;text-align:center;font-variant-numeric:tabular-nums}
+.mods h3{font-size:15.5px;letter-spacing:-.01em}
+.mods p{margin:3px 0 0;font-size:13.5px;color:var(--mute)}
+.mods .tier{font:600 10.5px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:5px 8px;border-radius:999px;border:1px solid var(--line2);color:var(--ink2);white-space:nowrap}
+.mods .tier.bp{color:#fff;background:var(--ob2);border-color:var(--ob2)}
+.doc-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;padding:10px 20px;border-top:1px dashed var(--line2);font:500 11.5px/1.4 var(--mono);color:var(--mute)}
+.scope-terms{border-top:1px solid var(--line);padding:16px 0 20px;font-size:12px;line-height:1.55;color:var(--mute)}
+.scope-terms b{display:block;font:600 10.5px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);margin-bottom:4px}
+.scope-terms ul{list-style:none;max-width:110ch}
+.scope-terms li{padding:1px 0}
+
 /* ---------- footer */
 .foot{background:var(--ob);color:#94A3B8;padding:36px 0 22px;font-size:13.5px;margin-top:0}
 .foot .cols{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:24px}
@@ -978,7 +1021,7 @@ ol.steps li::before{content:counter(s,decimal-leading-zero);display:inline-flex;
   .scorebox{max-width:520px}
   .rb-mini{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media (max-width:860px){
+@media (max-width:1100px){
   .nav-toggle{display:inline-flex}
   .nav{position:absolute;left:0;right:0;top:100%;display:block;margin:0;padding:10px 20px 18px;background:rgba(9,13,22,.98);border-bottom:1px solid var(--line-d);box-shadow:0 24px 40px -12px rgba(0,0,0,.5);visibility:hidden;opacity:0;transform:translateY(-8px);transition:opacity .18s,transform .18s,visibility 0s linear .18s;max-height:calc(100vh - 60px);overflow-y:auto}
   .hdr.open .nav{visibility:visible;opacity:1;transform:none;transition:opacity .18s,transform .18s}
@@ -987,6 +1030,8 @@ ol.steps li::before{content:counter(s,decimal-leading-zero);display:inline-flex;
   .nav ul a:hover,.nav ul a[aria-current="page"]{background:none}
   .nav ul a[aria-current="page"]{color:#93C5FD}
   .nav-cta{display:flex;width:100%;margin:14px 0 0;padding:13px 16px}
+}
+@media (max-width:860px){
   .cards3,.watch-cards,.playbooks,.desk,.dests{grid-template-columns:minmax(0,1fr)}
   .map{grid-template-columns:minmax(0,1fr)}
 }
@@ -1072,6 +1117,20 @@ ol.steps li::before{content:counter(s,decimal-leading-zero);display:inline-flex;
   .foot .cols>div:first-child{grid-column:1 / -1}
   .hide-m{display:none}
   .pagebody{padding-top:20px;padding-bottom:36px}
+  .audit-cta{grid-template-columns:minmax(0,1fr);gap:12px;padding:16px 16px 16px 18px}
+  .ac-side{flex-wrap:wrap}
+  .ac-side .btn{flex:1 1 100%}
+  .ac-tiers{flex:1 1 100%}
+  .ac-tiers span{flex:1 1 0}
+  .doc-bar{padding:10px 16px}
+  .doc-meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .doc-meta div{padding:9px 16px}
+  .doc-meta div:nth-child(2n){border-right:0}
+  .doc-meta div:nth-child(-n+2){border-bottom:1px solid var(--line)}
+  .mods{padding:2px 16px}
+  .mods li{grid-template-columns:36px minmax(0,1fr);gap:6px 12px}
+  .mods .tier{grid-column:2;justify-self:start}
+  .doc-foot{padding:10px 16px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media print{.ticker,.hdr,.foot,.sb-tools,.chips{display:none}.band{background:#fff;color:#000}}
@@ -1113,7 +1172,7 @@ JS = r"""
     document.addEventListener("keydown", function(e){ if (e.key === "Escape" && hdr.classList.contains("open")) { setNav(false); tog.focus(); } });
     $$(".nav a", hdr).forEach(function(a){ a.addEventListener("click", function(){ setNav(false); }); });
     document.addEventListener("click", function(e){ if (hdr.classList.contains("open") && !hdr.contains(e.target)) setNav(false); });
-    window.addEventListener("resize", function(){ if (window.innerWidth >= 860) setNav(false); });
+    window.addEventListener("resize", function(){ if (window.innerWidth > 1100) setNav(false); });
   }
 
   /* scoreboard */
@@ -1286,7 +1345,7 @@ FONTS = ("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700"
          "&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap")
 
 NAV = [("Scoreboard", "/#scoreboard", "/"), ("Escape Hub", "/escape/", "/escape/"),
-       ("Migration Pros", "/pros/", "/pros/"), ("Methodology", "/methodology/", "/methodology/"),
+       ("Exit Audits", "/audit/", "/audit/"), ("Migration Pros", "/pros/", "/pros/"), ("Methodology", "/methodology/", "/methodology/"),
        ("About", "/about/", "/about/")]
 
 ICON_MENU = ('<svg class="i-m" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h14M3 14h14" '
@@ -1337,7 +1396,7 @@ def footer():
 <p>{esc(PUBLISHER)} &#183; Edited by {esc(EDITOR)}, {esc(EDITOR_CREDS)} &#183; <a href="mailto:{EMAIL}">{EMAIL}</a></p></div>
 <div><b>Index</b><ul><li><a href="/#scoreboard">Scoreboard</a></li><li><a href="/methodology/">Methodology</a></li><li><a href="/data/builders.json">Dataset (JSON)</a></li></ul></div>
 <div><b>Escape</b><ul><li><a href="/escape/">Escape Hub</a></li><li><a href="/escape/rocket-new/">Rocket.new</a></li><li><a href="/escape/anything/">Anything</a></li><li><a href="/escape/mocha/">Mocha</a></li></ul></div>
-<div><b>Desk</b><ul><li><a href="/pros/">Migration Pros</a></li><li><a href="/pros/get-listed/">Get listed</a></li><li><a href="/about/">About</a></li></ul></div>
+<div><b>Desk</b><ul><li><a href="/audit/">Exit Audits</a></li><li><a href="/pros/">Migration Pros</a></li><li><a href="/pros/get-listed/">Get listed</a></li><li><a href="/about/">About</a></li></ul></div>
 </div>
 <div class="legal"><p>Grades are editorial opinion based on each platform's public documentation and official notices as of the verified date on every report card, re-verified twice monthly. Confirm current export options with the vendor before migrating. Grades are never sold; Migration Pro listings are paid placements and do not affect grades. Product names belong to their owners; LockInIndex is not affiliated with any graded platform. Corrections: <a href="mailto:{EMAIL}">{EMAIL}</a>.</p><p>&copy; 2026 {esc(PUBLISHER)}.</p></div>
 </div></footer>"""
@@ -1613,7 +1672,9 @@ def build_home():
 <div class="card tbl-card"><table class="tbl stack"><thead><tr><th>Category</th><th class="num">Points</th><th>What we check</th></tr></thead><tbody>{weights}</tbody></table></div>
 </div></section>"""
 
-    body = hero + scoreboard() + dest_sec + method
+    body = hero + scoreboard() + dest_sec + audit_cta_section(
+        "Independent platform lock-in diligence for your app: ToS and IP ownership check, trapped-data inventory, "
+        "and a Day 1 cutover plan. Delivered by email in 24 or 48 hours, no calls.") + method
     desc = (f"Independent ownership grades for {n} AI website and app builders: code export, database, auth, DNS, "
             "self-hosting, and cancellation. Shutdown deadlines for Rocket.new, Anything, and Mocha.")
     ld = [
@@ -1707,6 +1768,7 @@ def build_builder(b):
 <div class="card card-pad"><div class="card-h"><h2>Escape checklist</h2><p>Run in order</p></div>{steps_list(b)}</div>
 <div class="card card-pad"><div class="card-h"><h2>Verified official sources</h2><p class="mono">Checked {esc(b['verified_date'])}</p></div>{sources_list(b)}</div>
 <div class="card card-pad faq"><div class="card-h"><h2>{esc(sn)} ownership questions</h2></div>{faq_html}</div>
+{audit_cta(f"For {esc(sn)} apps: ToS and IP ownership check, trapped-data inventory, and a Day 1 DNS, auth, and database cutover plan, delivered async. Buying or selling one? The Blueprint covers Acquire.com and Flippa diligence.")}
 </div>
 <aside>
 {pro_cta_box(b)}
@@ -1793,6 +1855,7 @@ def build_escape_hub():
 <div id="tri-out" class="tri-out" hidden aria-live="polite"></div>
 </div>
 </div></section>
+{audit_cta_section(f"Racing the {esc(short_name(BY_SLUG['rocket-new']))} or {esc(short_name(BY_SLUG['anything']))} deadline? Get the trapped-data inventory and Day 1 separation checklist in writing, delivered async in 24 hours.")}
 <section class="sec tight" id="architecture"><div class="wrap">
 <div class="sec-head"><div><p class="eyebrow">Exit architecture</p><h2>How a carve-out actually runs</h2></div><p>Every migration follows the same three stages, whether it is a business unit leaving a parent company or an app leaving a builder.</p></div>
 {diagram_card()}
@@ -2073,8 +2136,278 @@ def build_confirmed():
     desc = "Migration Pro checkout complete. Email your company name, website, supported builders, and booking URL to publish your listing."
     ld = [webpage_ld(path, "Migration Pro Checkout Confirmed", desc),
           breadcrumb_ld([("Index", "/"), ("Migration Pros", "/pros/"), ("Confirmed", path)])]
-    write(path, page(path, "Listing Confirmed: Next Steps for Migration Pros | LockInIndex", desc, body, ld,
-                     active="/pros/"))
+    write(path, noindex(page(path, "Listing Confirmed: Next Steps for Migration Pros | LockInIndex", desc, body, ld,
+                             active="/pros/")), sitemap=False)
+
+
+# ----------------------------------------------------------------- exit audits
+
+CARVE = STRIPE["carve_out_report_once"]
+BLUEPRINT = STRIPE["exit_blueprint_once"]
+AUDIT_FIT = ["rocket-new", "anything", "bubble", "lovable", "replit", "webflow", "wix", "framer"]
+DILIGENCE_FIT = ["bubble", "lovable", "replit", "webflow"]
+
+SCOPE_TERMS = [
+    "Deliverables are independent technical and operational informational assessments prepared for planning "
+    "purposes only, not legal, financial, tax, or M&A transaction advice.",
+    f"{SITE_NAME} / {PUBLISHER} makes no warranty or guarantee of migration outcomes, uptime, third-party platform "
+    "behavior, or deal terms; platform terms and export capabilities can change without notice.",
+    "All final legal, contract, and engineering execution decisions remain the sole responsibility of the buyer "
+    "and their own counsel or developers.",
+    "Total liability for any claim is strictly capped at the fee paid for the report or blueprint, and all sales "
+    "are governed by these scope terms upon checkout.",
+]
+
+
+def price_amount(plan):
+    """'$1,500 one-time' -> '1500'."""
+    return "".join(ch for ch in plan["price"].split(" ")[0] if ch.isdigit())
+
+
+def price_short(plan):
+    return plan["price"].split(" ")[0]
+
+
+def noindex(doc):
+    return doc.replace('<meta name="robots" content="index,follow,max-image-preview:large">',
+                       '<meta name="robots" content="noindex">')
+
+
+def scope_terms():
+    items = "".join(f"<li>{esc(x)}</li>" for x in SCOPE_TERMS)
+    return (f'<aside class="scope-terms" id="scope-terms" aria-label="Scope and Terms"><div class="wrap">'
+            f'<b>Scope &amp; Terms</b><ul>{items}</ul></div></aside>')
+
+
+def audit_cta(sub, eyebrow="Written exit audit &#183; 100% async", tag="div"):
+    return f"""<{tag} class="card audit-cta">
+<div><p class="eyebrow">{eyebrow}</p>
+<h2>Need a written Carve-Out Report ({esc(price_short(CARVE))}) or Acquisition Exit Blueprint ({esc(price_short(BLUEPRINT))})?</h2>
+<p class="ac-sub">{sub}</p></div>
+<div class="ac-side"><div class="ac-tiers"><span><b>{esc(price_short(CARVE))}</b>24h report</span><span><b>{esc(price_short(BLUEPRINT))}</b>48h blueprint</span></div>
+<a class="btn btn-dark" href="/audit/">See exit audits <span class="arr" aria-hidden="true">&#8594;</span></a></div>
+</{tag}>"""
+
+
+def audit_cta_section(sub):
+    return f'<section class="sec tight" aria-label="Exit audits"><div class="wrap">{audit_cta(sub)}</div></section>'
+
+
+def build_audit():
+    path = "/audit/"
+    rk, an = BY_SLUG["rocket-new"], BY_SLUG["anything"]
+    rk_d, an_d = rk["shutdown_date"], an["shutdown_date"]
+    c_amt, b_amt = price_short(CARVE), price_short(BLUEPRINT)
+
+    tel = telemetry([("Carve-Out Report", esc(c_amt), ""), ("Exit Blueprint", esc(b_amt), ""),
+                     ("Delivery", "24h / 48h", ""), (f"{short_name(rk)} closes in", countdown(rk_d), "red")])
+    hero = phero([("Scoreboard", "/"), ("Exit Audits", path)],
+                 "Exit Audits &#183; 100% async &#183; Fixed price",
+                 "Platform lock-in diligence, in writing, before you migrate, buy, or sell.",
+                 f"An independent Carve-Out Report or Acquisition &amp; SMB Exit Blueprint for apps built on "
+                 f"Rocket.new, Anything, Bubble, Lovable, Replit, Webflow, Wix, and Framer. Scored on the same "
+                 f'<a href="/methodology/">6-point ownership rubric</a> behind all {len(BUILDERS)} report cards, '
+                 f"delivered by email in 24 or 48 hours. No discovery calls.",
+                 '<div class="btn-row"><a class="btn btn-primary" href="#pricing">Compare the two tiers '
+                 '<span class="arr" aria-hidden="true">&#8594;</span></a>'
+                 '<a class="btn btn-glass" href="#deliverable">Preview the deliverable</a></div>' + tel)
+
+    fit = "".join(f'<a href="/builders/{s}/">{esc(short_name(BY_SLUG[s]))}</a>' for s in AUDIT_FIT)
+    pricing = f"""<section class="sec tight" id="pricing"><div class="wrap">
+<div class="sec-head"><div><p class="eyebrow">Pricing</p><h2>Two tiers. One-time. Fixed price.</h2></div><p>Pay once through Stripe. No retainer, no subscription, no discovery call.</p></div>
+<div class="pricing">
+<div class="card price">
+<p class="eyebrow">Tier 1 &#183; Founders and teams</p>
+<h3>Carve-Out Report</h3>
+<div class="amt">{esc(c_amt)}<small> one-time</small></div>
+<span class="eta"><i aria-hidden="true"></i>24-hour async delivery</span>
+<p class="sub">For solo founders and teams on a shutting-down or locked-in builder who need to know exactly what leaves with them, and in what order.</p>
+<div class="fit" aria-label="Builders covered">{fit}</div>
+<ul>
+<li>Serialized PDF report, written for your app</li>
+<li>Current ToS and IP ownership check for your builder</li>
+<li>Exact trapped-data inventory: code, tables, files, users, secrets</li>
+<li>Day 1 DNS, auth, and database separation checklist</li>
+<li>Target stack recommendation scored on the ownership rubric</li>
+</ul>
+{ext(CARVE['url'], 'Order the Carve-Out Report', 'btn btn-primary btn-block')}
+<p class="stripe">Secure checkout via Stripe &#183; {esc(c_amt)} one-time</p>
+</div>
+<div class="card price dil">
+<span class="ribbon"><i aria-hidden="true"></i>Diligence tier</span>
+<p class="eyebrow">Tier 2 &#183; Acquisitions and live SMB apps</p>
+<h3>Acquisition &amp; SMB Exit Blueprint</h3>
+<div class="amt">{esc(b_amt)}<small> one-time</small></div>
+<span class="eta"><i aria-hidden="true"></i>48-hour async delivery</span>
+<p class="sub">For Micro-SaaS buyers and sellers on Acquire.com and Flippa ($50K to $2M deals) and SMB apps already earning revenue.</p>
+<ul>
+<li>Independent Platform Lock-In and Technical Due Diligence Memo</li>
+<li>Contract / ToS assignability and IP risk matrix</li>
+<li>Data, auth, and secrets separation architecture</li>
+<li>Vendor-neutral Fixed-Bid Cutover Specification you can hand to any senior engineer</li>
+<li>Risk register with owner, likelihood, and impact per item</li>
+</ul>
+{ext(BLUEPRINT['url'], 'Order the Exit Blueprint', 'btn btn-dark btn-block')}
+<p class="stripe">Secure checkout via Stripe &#183; {esc(b_amt)} one-time</p>
+</div>
+</div>
+<p class="price-note">Not sure which one fits? See <a href="#faq-tier">which tier fits</a>. Both start the moment your intake email arrives.</p>
+</div></section>"""
+
+    def blist(slugs, right):
+        return '<ul class="related">' + "".join(
+            f'<li><a href="/builders/{s}/">{mark_svg(BY_SLUG[s], 24)}<span>{esc(short_name(BY_SLUG[s]))}</span>'
+            f'{grade_badge(BY_SLUG[s]["grade"])}<span class="s">{right(BY_SLUG[s])}</span></a></li>' for s in slugs) + "</ul>"
+
+    uses = f"""<section class="sec tight" id="use-cases"><div class="wrap"><div class="cards2">
+<div class="card card-pad">
+<p class="eyebrow">Acquire.com and Flippa</p>
+<h2>Micro-SaaS technical due diligence for builder-made apps</h2>
+<p class="small muted" style="margin:8px 0 12px">A listing built on Bubble, Lovable, Replit, or Webflow carries platform risk a revenue sheet never shows: who holds the code, whether users and password hashes can move, and whether the vendor terms allow a transfer. The Blueprint puts that platform lock-in diligence in writing for the buyer or the seller.</p>
+{blist(DILIGENCE_FIT, lambda b: f"{b['score']}/100")}
+</div>
+<div class="card card-pad">
+<p class="eyebrow">Shutdown exits</p>
+<h2>AI builder shutdown exits on a hard deadline</h2>
+<p class="small muted" style="margin:8px 0 12px">{esc(short_name(rk))} shuts down {esc(fmt_date(rk_d))}. {esc(short_name(an))} hosting ends {esc(fmt_date(an_d))}. The Carve-Out Report inventories what is trapped and sequences the export so code, data, and users leave in the right order.</p>
+{blist(["rocket-new", "anything"], lambda b: esc(fmt_date(b["shutdown_date"], short=True)))}
+<p class="small" style="margin:12px 0 0"><a href="/escape/">Open the Escape Hub and every shutdown date &#8594;</a></p>
+</div>
+</div></div></section>"""
+
+    sample = BY_SLUG["bubble"]
+    mods = [
+        ("01", "Executive Verdict and Lock-In Grade",
+         "One-page verdict, letter grade on the 6-point rubric, and the three findings that matter most.", "both"),
+        ("02", "Contract / ToS and IP Ownership Audit",
+         "Who owns the code, content, and data under the current terms, and what an assignment or transfer allows.", "both"),
+        ("03", "Trapped-Asset Inventory",
+         "Every table, file store, user record, secret, webhook, and workflow, marked exportable, partial, or trapped.", "both"),
+        ("04", "Target Stack Architecture",
+         "Where the app lands, scored on the same rubric, with data, auth, and secrets separated by design.", "both"),
+        ("05", "Day-1 Cutover Sequence and Rollback Plan",
+         "DNS, auth, and database separation in order, with the rollback point for each step.", "both"),
+        ("06", "Fixed-Bid Engineering Scope",
+         "A vendor-neutral cutover specification and risk register a senior engineer can price as a fixed bid.", "bp"),
+    ]
+    mod_html = "".join(
+        f'<li><span class="n">{n}</span><div><h3>{esc(t)}</h3><p>{esc(d)}</p></div>'
+        f'<span class="tier{" bp" if k == "bp" else ""}">{"Blueprint" if k == "bp" else "Report + Blueprint"}</span></li>'
+        for n, t, d, k in mods)
+    deliverable = f"""<section class="sec tight" id="deliverable"><div class="wrap">
+<div class="sec-head"><div><p class="eyebrow">Deliverable</p><h2>What's Inside the Deliverable</h2></div><p>Six modules, one serialized PDF. The Report covers modules 01 to 05; the Blueprint adds the fixed-bid scope and risk register.</p></div>
+<div class="card doc" aria-label="Sample layout of a LockInIndex exit audit document">
+<div class="doc-bar"><span><b>LockInIndex</b> &#183; Carve-Out Report</span><span>Serial LII-CR-0000 &#183; Sample layout</span></div>
+<div class="doc-meta">
+<div><span class="k">Subject</span><span class="v">{esc(short_name(sample))} app</span></div>
+<div><span class="k">Lock-in grade</span><span class="v">{esc(sample['grade'])} &#183; {sample['score']}/100</span></div>
+<div><span class="k">Export</span><span class="v">{esc(sample['export_difficulty'])}</span></div>
+<div><span class="k">Format</span><span class="v">PDF &#183; async</span></div>
+</div>
+<ol class="mods">{mod_html}</ol>
+<div class="doc-foot"><span>Prepared independently. No vendor sponsorship.</span><span>Grades: <a href="/builders/{sample['slug']}/">{esc(short_name(sample))} report card</a></span></div>
+</div>
+</div></section>"""
+
+    faqs = [
+        ("faq-async", "Is delivery really 100% async?",
+         f"Yes. No discovery calls are required. After checkout you send one intake email, and the written deliverable "
+         f"arrives by email: the Carve-Out Report within 24 hours and the Acquisition &amp; SMB Exit Blueprint within 48 "
+         f"hours of a complete intake. Follow-up questions are answered by email."),
+        ("faq-tier", "Which tier fits my situation?",
+         f'Choose the Carve-Out Report ({esc(c_amt)}) if you are a founder or team moving your own app off a locked-in '
+         f'or <a href="/escape/">shutting-down builder</a> and need the trapped-data inventory and Day 1 checklist. '
+         f'Choose the Exit Blueprint ({esc(b_amt)}) if money or customers are on the line: you are buying or selling an '
+         f'app on Acquire.com or Flippa, or running an SMB app with live revenue, and need a diligence memo, an IP risk '
+         f'matrix, and a cutover spec an engineer can bid on.'),
+        ("faq-intake", "What do I send after checkout?",
+         f'One email to <a href="mailto:{EMAIL}">{EMAIL}</a> with four items: the platform or builder, the app URL or '
+         f"repo, your target deadline or acquisition close date, and any specific auth, database, or payment notes. "
+         f"The delivery clock starts when that email arrives."),
+        ("faq-confidential", "How is confidentiality handled?",
+         "Strictly. Your app, repo, deal details, and intake notes are used only to prepare your deliverable. Nothing "
+         "is published, nothing changes a public grade, and nothing is shared with a Migration Pro unless you ask for "
+         "a handoff. If your deal requires a mutual NDA, say so in the intake email before sending repo access."),
+        ("faq-handoff", "Can someone carry out the migration for me?",
+         'Optional. If you want hands-on code execution, we can make a warm handoff to a vetted '
+         '<a href="/pros/">Migration Pro</a> with your deliverable attached, so they start from the written scope. '
+         "You choose whether to engage them, and you contract with them directly."),
+        ("faq-counsel", "Does the deliverable replace my lawyer or developer?",
+         "No. It is an independent technical and operational assessment for planning. Contract interpretation, deal "
+         "terms, and engineering execution stay with you and your own counsel and developers. The full scope is "
+         'listed in <a href="#scope-terms">Scope &amp; Terms</a> at the bottom of the page.'),
+        ("faq-refund", "What if I need a refund?",
+         f'Email <a href="mailto:{EMAIL}">{EMAIL}</a>. If we decline the engagement before work starts, for example '
+         "because the platform is outside the builders we cover, the full fee is refunded. Once the written "
+         "deliverable has been sent, the fee is non-refundable because the work product is already in your hands."),
+    ]
+    faq_html = "".join(f'<details id="{i}"><summary>{esc(q)}</summary><p>{a}</p></details>' for i, q, a in faqs)
+    faq = f"""<section class="sec tight" id="faq"><div class="wrap narrow">
+<div class="card card-pad faq"><div class="card-h"><h2>Exit audit questions</h2></div>{faq_html}</div>
+<p class="small muted" style="margin:14px 0 0">Related: <a href="/escape/">Escape Hub</a> &#183; <a href="/pros/">Migration Pros</a> &#183; <a href="/methodology/">Methodology</a> &#183; <a href="/#scoreboard">All {len(BUILDERS)} report cards</a></p>
+</div></section>"""
+
+    body = hero + pricing + deliverable + uses + faq + scope_terms()
+    title = "Micro-SaaS Technical Due Diligence and AI Builder Exit Audits | LockInIndex"
+    desc = (f"Platform lock-in diligence for Acquire.com and Flippa apps on Bubble, Lovable, Replit, and Webflow, plus "
+            f"{c_amt} Carve-Out Reports for Rocket.new and Anything shutdown exits. Async, 24 or 48 hours.")
+
+    def plain(a):
+        return html.unescape(re.sub(r"<[^>]+>", "", a))
+
+    offer_desc = {"carve_out_report_once": "24-hour async Carve-Out Report for apps on locked-in or shutting-down builders.",
+                  "exit_blueprint_once": "48-hour async platform lock-in and technical due diligence blueprint for acquisitions and SMB apps."}
+    ld = [
+        {"@context": "https://schema.org", "@type": "Service", "name": "LockInIndex Exit Audits",
+         "serviceType": "Platform lock-in and technical due diligence", "provider": publisher_ld(),
+         "url": SITE + path, "description": desc, "areaServed": "Worldwide",
+         "offers": [{"@type": "Offer", "name": plan["label"], "price": price_amount(plan), "priceCurrency": "USD",
+                     "url": plan["url"], "description": offer_desc[key]}
+                    for key, plan in (("carve_out_report_once", CARVE), ("exit_blueprint_once", BLUEPRINT))]},
+        {"@context": "https://schema.org", "@type": "FAQPage",
+         "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": plain(a)}}
+                        for _, q, a in faqs]},
+        breadcrumb_ld([("Index", "/"), ("Exit Audits", path)]),
+    ]
+    write(path, page(path, title, desc, body, ld, active="/audit/"))
+
+
+def build_audit_confirmed():
+    path = "/audit/confirmed/"
+    tmpl = ("Tier purchased (Carve-Out Report or Exit Blueprint):\nEmail used at checkout:\n"
+            "1. Platform / Builder:\n2. App URL or repo:\n3. Target deadline or acquisition close date:\n"
+            "4. Auth / database / payment notes:")
+    mail = ("mailto:" + EMAIL + "?subject=" + "Exit%20audit%20intake"
+            + "&body=" + "".join(c if c.isalnum() else "%{:02X}".format(ord(c)) for c in tmpl))
+    hero = phero([("Scoreboard", "/"), ("Exit Audits", "/audit/"), ("Confirmed", path)],
+                 '<span style="color:#6EE7B7">&#9679;</span> Payment confirmed',
+                 "Payment confirmed. One intake email starts the clock.",
+                 f"Send the four details below to {EMAIL}. The 24-hour clock (Carve-Out Report) or 48-hour clock "
+                 f"(Exit Blueprint) starts when your intake arrives.")
+    body = f"""{hero}
+<section class="sec tight"><div class="wrap narrow">
+<div class="card card-pad">
+<div class="card-h"><h2>Send these four details</h2><p>To <a href="mailto:{EMAIL}">{EMAIL}</a></p></div>
+<ol class="numlist">
+<li><div><b>Platform / Builder</b><p>Rocket.new, Anything, Bubble, Lovable, Replit, Webflow, Wix, Framer, or any of the <a href="/#scoreboard">{len(BUILDERS)} graded builders</a>.</p></div></li>
+<li><div><b>App URL or repo</b><p>The live app, plus a repo link or export if you have one. Read-only access is enough.</p></div></li>
+<li><div><b>Target deadline or acquisition close date</b><p>A shutdown date, a launch date, or the day the deal closes.</p></div></li>
+<li><div><b>Specific auth, DB, or payment notes</b><p>Login providers, database or file stores, Stripe or other billing, and anything you already know is stuck.</p></div></li>
+</ol>
+</div>
+<div class="card card-pad" style="margin-top:16px">
+<p class="eyebrow">Copy this template</p>
+<textarea id="intake-tmpl" class="codebox" readonly style="min-height:150px" aria-label="Exit audit intake template">{esc(tmpl)}</textarea>
+<div class="btn-row" style="margin-top:12px"><a class="btn btn-primary" href="{esc(mail)}">Email {EMAIL}</a><button type="button" class="btn btn-line" data-copy="intake-tmpl">Copy template</button><span class="copied" aria-live="polite"></span></div>
+</div>
+<p class="small muted" style="margin:16px 0 0">Delivery is 100% async by email, no call needed. Want hands-on execution after delivery? Ask for a warm handoff to a vetted <a href="/pros/">Migration Pro</a>. Racing a shutdown? Start the export now with the <a href="/escape/">Escape Hub</a>.</p>
+</div></section>
+{scope_terms()}"""
+    desc = "Exit audit payment confirmed. Email your platform, app URL or repo, deadline, and auth, database, and payment notes to start delivery."
+    ld = [webpage_ld(path, "Exit Audit Payment Confirmed", desc),
+          breadcrumb_ld([("Index", "/"), ("Exit Audits", "/audit/"), ("Confirmed", path)])]
+    write(path, noindex(page(path, "Payment Confirmed: Exit Audit Intake | LockInIndex", desc, body, ld,
+                             active="/audit/")), sitemap=False)
 
 
 CARVE_MAP = [
@@ -2195,8 +2528,7 @@ def build_404():
     body += f'<section class="sec tight"><div class="wrap">{watch_cards()}</div></section>'
     desc = "Page not found on LockInIndex."
     doc = page("/404.html", "Page Not Found | LockInIndex", desc, body, [webpage_ld("/404.html", "Page Not Found", desc)])
-    doc = doc.replace('<meta name="robots" content="index,follow,max-image-preview:large">',
-                      '<meta name="robots" content="noindex">')
+    doc = noindex(doc)
     (DIST / "404.html").write_text(doc, encoding="utf-8")
 
 
@@ -2207,7 +2539,7 @@ def build_text_files():
     sm = ['<?xml version="1.0" encoding="UTF-8"?>',
           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for u in urls:
-        pri = "1.0" if u == "/" else ("0.9" if u.startswith("/escape/") else "0.8")
+        pri = "1.0" if u == "/" else ("0.9" if u.startswith(("/escape/", "/audit/")) else "0.8")
         sm.append(f"  <url><loc>{SITE}{u}</loc><lastmod>{VERIFIED}</lastmod><priority>{pri}</priority></url>")
     sm.append("</urlset>")
     (DIST / "sitemap.xml").write_text("\n".join(sm) + "\n", encoding="utf-8")
@@ -2242,6 +2574,9 @@ def build_text_files():
               f"- [Migration Pros]({SITE}/pros/): free exit triage requests matched to verified migration developers",
               f"- [Get Listed]({SITE}/pros/get-listed/): {STRIPE['founding_pro_monthly']['label']} {STRIPE['founding_pro_monthly']['price']}, "
               f"{STRIPE['featured_partner_monthly']['label']} {STRIPE['featured_partner_monthly']['price']}",
+              f"- [Exit Audits]({SITE}/audit/): platform lock-in and Micro-SaaS technical due diligence, "
+              f"{STRIPE['carve_out_report_once']['label']} {STRIPE['carve_out_report_once']['price']} (24-hour async), "
+              f"{STRIPE['exit_blueprint_once']['label']} {STRIPE['exit_blueprint_once']['price']} (48-hour async)",
               f"- [Methodology]({SITE}/methodology/): rubric weights, grade cutoffs, re-verification, editorial independence",
               f"- [About]({SITE}/about/): publisher details",
               "", "## Optional", "",
@@ -2366,13 +2701,15 @@ def main():
     build_pros()
     build_get_listed()
     build_confirmed()
+    build_audit()
+    build_audit_confirmed()
     build_methodology()
     build_about()
     build_404()
     build_text_files()
 
     html_count = len(list(DIST.rglob("*.html")))
-    print(f"Built {html_count} HTML pages ({len(PAGES)} in sitemap) to {DIST.relative_to(ROOT)}/")
+    print(f"Built {html_count} HTML pages ({sum(1 for _, s in PAGES if s)} in sitemap) to {DIST.relative_to(ROOT)}/")
 
 
 if __name__ == "__main__":

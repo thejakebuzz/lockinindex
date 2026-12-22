@@ -14,6 +14,22 @@
       "url": "https://buy.stripe.com/6oU8wI4BR1IY0Eb4Ibawo0P",
       "product_id": "prod_Vr09BnLDPkoJzC",
       "price_id": "price_1UpI9V3Cejvx8DX8uuH78t2g"
+    },
+    "carve_out_report_once": {
+      "label": "LockInIndex Carve-Out Report",
+      "price": "$149 one-time",
+      "url": "https://buy.stripe.com/3cIdR29WbbjygD90rVawo0Q",
+      "product_id": "prod_Vr15KKbI1xTG0h",
+      "price_id": "price_1UpJ3G3Cejvx8DX8giVliXKn",
+      "after_payment": "https://lockinindex.com/audit/confirmed/"
+    },
+    "exit_blueprint_once": {
+      "label": "LockInIndex Acquisition & SMB Exit Blueprint",
+      "price": "$1,500 one-time",
+      "url": "https://buy.stripe.com/eVqcMYgkzafudqX4Ibawo0R",
+      "product_id": "prod_Vr155VWzVmekoe",
+      "price_id": "price_1UpJ3I3Cejvx8DX8e1sEZWgy",
+      "after_payment": "https://lockinindex.com/audit/confirmed/"
     }
   },
   "destinations": {
