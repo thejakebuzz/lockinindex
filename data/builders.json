@@ -234,7 +234,7 @@
     "shutdown_date": null,
     "score": 88,
     "grade": "A",
-    "verified_date": "2026-12-21",
+    "verified_date": "2026-12-22",
     "verdict": "Local-first AI IDE with zero code lock-in. Rebranded from Codeium to Windsurf in 2025 and Devin Desktop in June 2026, making external Git remotes essential.",
     "summary": "Local AI coding environment (formerly Codeium/Windsurf, now Devin Desktop under Cognition).",
     "export_difficulty": "Trivial",
@@ -291,12 +291,12 @@
     ],
     "sources": [
       {
-        "title": "Codeium, Windsurf, and Devin Desktop Timeline",
-        "url": "https://continuumcode.ai/guides/codeium-windsurf/"
+        "title": "Devin: Windsurf is now Devin Desktop (June 2, 2026)",
+        "url": "https://devin.ai/blog/windsurf-is-now-devin-desktop/"
       },
       {
-        "title": "Windsurf Security and Ownership Review",
-        "url": "https://checkyourvibe.dev/blog/is-safe/windsurf"
+        "title": "Cognition: Introducing Devin Desktop (June 2, 2026)",
+        "url": "https://cognition.ai/blog/introducing-devin-desktop"
       }
     ]
   },
@@ -384,7 +384,7 @@
     "shutdown_date": null,
     "score": 84,
     "grade": "B+",
-    "verified_date": "2026-12-21",
+    "verified_date": "2026-12-22",
     "verdict": "Strong ownership fundamentals: free two-way GitHub sync and ZIP download output standard Vite/React code plus Supabase migrations with minimal Bolt glue.",
     "summary": "Browser-based AI full-stack builder from StackBlitz outputting standard Vite, React, and Supabase code.",
     "export_difficulty": "Easy",
@@ -437,18 +437,18 @@
       "Any data sitting in Bolt-managed preview databases until dumped"
     ],
     "escape_steps": [
-      "Click the GitHub icon in Bolt.new to create a repository and push your latest code (or download a ZIP).",
+      "On a desktop browser, open the project, click the project title in the top left, then Download to save a zip of your code (Bolt says downloading is not available on mobile).  Or connect GitHub and push so your code and commit history live in your own repository.",
       "Ensure your database and auth point to your own Supabase project, or dump the SQL schema and rows.",
-      "Deploy the GitHub repo to Cloudflare Pages or Vercel and paste your environment variables."
+      "Deploy the GitHub repo or unzipped project to Cloudflare Pages or Vercel and paste your environment variables."
     ],
     "sources": [
       {
-        "title": "Bolt.new Code Export & Production Guide",
-        "url": "https://www.minimum-code.com/blog/bolt-export-code"
+        "title": "Bolt Help: Manage your projects (Download as zip on desktop)",
+        "url": "https://support.bolt.new/managing-projects/projects-files"
       },
       {
-        "title": "AI App Builder Export Comparison",
-        "url": "https://notjuzapp.com/blogs/export-app-from-ai-app-builder"
+        "title": "Bolt Help: GitHub integration",
+        "url": "https://support.bolt.new/integrations/git"
       }
     ]
   },
@@ -763,7 +763,7 @@
     "shutdown_date": null,
     "score": 74,
     "grade": "B",
-    "verified_date": "2026-12-21",
+    "verified_date": "2026-12-22",
     "verdict": "Code exports cleanly via ZIP or two-way GitHub sync, but Replit's built-in Postgres, App Storage, Replit Auth, and Secrets stay behind and require manual migration.",
     "summary": "Cloud IDE and AI app builder with clean code export but sticky built-in hosting, database, and auth services.",
     "export_difficulty": "Moderate",
@@ -817,18 +817,14 @@
       "Replit Auth sessions and Secrets"
     ],
     "escape_steps": [
-      "Push your code to GitHub or download the project ZIP from Replit.",
-      "Run pg_dump from the Replit shell against your DATABASE_URL and export any App Storage objects.",
-      "Provision Postgres + hosting on Railway or Supabase + Cloudflare Pages, replace Replit Auth if used, and re-enter Secrets."
+      "Download the project as a zip from the three-dot menu at the top of the file tree, or zip it in the Shell so your .git history comes along.  Pushing to GitHub also works, but it carries only committed and pushed files.",
+      "The code copy does not touch your database.  Run pg_dump -Fc \"$DATABASE_URL\" in the Replit Shell.  Your live data is usually in the production database, so use its connection string from Database, Settings.",
+      "Secret values never leave the project, so copy each one by hand.  App Storage buckets do not move with the code, so download their files.  Then provision Postgres and hosting on Railway or Supabase plus Cloudflare Pages, and replace Replit Auth if used."
     ],
     "sources": [
       {
-        "title": "How to Run a Replit Project Locally (What Exports)",
-        "url": "https://zeltro.ai/run-replit-project-locally/"
-      },
-      {
-        "title": "Replit Export Guide: What Stays Behind",
-        "url": "https://opsily.com/hosting/ship/how-to-export-your-app-from-replit"
+        "title": "Replit Docs: Manually copy a project (zip, Secrets, database dump)",
+        "url": "https://docs.replit.com/teams/identity-and-access-management/manually-copy-projects"
       }
     ]
   },
@@ -1669,7 +1665,7 @@
     "shutdown_date": "2027-01-04",
     "score": 28,
     "grade": "F",
-    "verified_date": "2026-12-21",
+    "verified_date": "2026-12-22",
     "verdict": "ACTIVE SHUTDOWN: Sign-ups are closed, the editor turned off Dec 11, 2026, hosting shuts off Jan 4, 2027, and unexported projects are permanently deleted Mar 4, 2027. Export immediately at anything.com/migrate.",
     "summary": "AI app builder (formerly create.xyz) shutting down hosting on Jan 4, 2027 with permanent deletion Mar 4, 2027.",
     "export_difficulty": "Urgent",
@@ -1722,18 +1718,19 @@
       "All unexported projects are permanently erased Mar 4, 2027"
     ],
     "escape_steps": [
-      "Sign in immediately and open anything.com/migrate.",
-      "Choose Export your files (emailed ZIP containing code, database, assets, and secrets) on every single project, even if you also test the Replit transfer.",
-      "Push the unzipped code to your own GitHub repo, restore the database to Supabase or Railway, and repoint DNS before January 4, 2027."
+      "Sign in and open anything.com/migrate.  It works on free and paid accounts.",
+      "Choose Export your files (a ZIP with code, database, assets, and secrets) for every project, even if you also move a project to Replit or Vibecode.",
+      "If Anything bought a domain for you, start a transfer to another registrar by December 28, 2026 (the domain must be at least 60 days old).  The free move into your own name.com account closed to requests on December 21, 2026.",
+      "Push the unzipped code to your own GitHub repo, restore the database to Supabase or Railway, and point your domain at the new host before January 4, 2027.  Release Stripe from the old app only after the new app is live."
     ],
     "sources": [
       {
-        "title": "Anything Shutdown Dates & Migration Guide",
-        "url": "https://genvibe.pro/blog/anything-shutting-down"
+        "title": "Anything Docs: Anything is closing (timeline, migration, domains)",
+        "url": "https://www.anything.com/docs/closure"
       },
       {
-        "title": "Anything App Builder Shutdown Export Guide",
-        "url": "https://notjuzapp.com/blogs/anything-app-builder-shutdown-export-guide"
+        "title": "Anything Docs: Export your project",
+        "url": "https://www.anything.com/docs/share/export"
       }
     ]
   },
@@ -1745,8 +1742,8 @@
     "shutdown_date": "2026-12-31",
     "score": 22,
     "grade": "F",
-    "verified_date": "2026-12-21",
-    "verdict": "EMERGENCY SHUTDOWN (10 DAYS LEFT): Rocket.new closes permanently on December 31, 2026. All accounts, projects, data, and hosted custom-domain sites go offline permanently on Dec 31.",
+    "verified_date": "2026-12-22",
+    "verdict": "EMERGENCY SHUTDOWN: Rocket.new closes permanently on December 31, 2026. All accounts, projects, data, and hosted custom-domain sites go offline permanently on Dec 31.",
     "summary": "AI app builder (formerly DhiWise) shutting down completely on December 31, 2026.",
     "export_difficulty": "Urgent",
     "recommended_exit": "cloudflare-pages",
@@ -1797,18 +1794,26 @@
       "Hosted AI features inside mobile apps unless re-pointed to your own API keys"
     ],
     "escape_steps": [
-      "Log in to rocket.new today and sync every project to GitHub AND download local ZIP archives plus any Android APKs.",
-      "Export any connected databases, environment variables, and API keys.",
+      "Log in to rocket.new today. To download a project, open it, go to Preview, open the three-dot menu, choose Code, then click the Download icon in the top bar.  To push it to GitHub instead, click the GitHub icon, connect your account, then click Push Task.",
+      "Export any connected databases, environment variables, and API keys, and download any Android APKs you need.",
       "Deploy your GitHub repository to Cloudflare Pages or Vercel and update custom domain DNS records before December 31, 2026."
     ],
     "sources": [
       {
-        "title": "Rocket.new Shuts Down December 31: Export & Timeline",
-        "url": "https://enjoy.dev/blog/rocket-shutdown-december-31/"
+        "title": "Rocket.new: wind-down notice (download code and data by December 31, 2026)",
+        "url": "https://www.rocket.new/docs"
       },
       {
-        "title": "Rocket.new Shutdown Checklist (Dec 5 & Dec 31)",
-        "url": "https://dev.to/genvibe/rocketnew-shutdown-checklist-what-to-save-before-december-5-and-december-31-4bde"
+        "title": "Rocket.new Help: Migrate with code download",
+        "url": "https://docs.rocket.new/help/migrate-to-vercel/code-download"
+      },
+      {
+        "title": "Rocket.new Help: Migrate with GitHub Sync",
+        "url": "https://docs.rocket.new/help/migrate-to-vercel/github-sync"
+      },
+      {
+        "title": "Rocket.new Help: Migrate your mobile app",
+        "url": "https://docs.rocket.new/help/migrate-mobile-app"
       }
     ]
   },
@@ -1820,7 +1825,7 @@
     "shutdown_date": "2026-08-01",
     "score": 18,
     "grade": "F",
-    "verified_date": "2026-12-21",
+    "verified_date": "2026-12-22",
     "verdict": "SHUT DOWN AUGUST 1, 2026: Mocha closed after two years and recommended migrating users to Anything, which then announced its own shutdown for January 4, 2027. A textbook double lock-in warning.",
     "summary": "AI app builder that shut down August 1, 2026 after recommending migration to Anything (now also shutting down).",
     "export_difficulty": "Closed",
@@ -1881,8 +1886,8 @@
         "url": "https://getmocha.com/blog/mocha-shutdown/"
       },
       {
-        "title": "Vibe Coding Platforms Shutting Down (2026 List)",
-        "url": "https://swiftspeed.app/vibe-coding-platforms-shutting-down"
+        "title": "Anything Docs: Anything is closing (where migrated Mocha apps go next)",
+        "url": "https://www.anything.com/docs/closure"
       }
     ]
   }
