@@ -1432,6 +1432,8 @@ def page(path, title, desc, body, ld, active=None, og_type="website"):
 <link rel="stylesheet" href="/assets/site.css?v={CSS_V}">
 <link rel="alternate" type="text/plain" title="LLM summary" href="/llms.txt">
 {lds}
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-RV4Q6BX3WY"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());gtag('config','G-RV4Q6BX3WY');</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -2639,7 +2641,7 @@ def build_text_files():
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   Strict-Transport-Security: max-age=31536000; includeSubDomains
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-9wCYfsGMHB45c+AIlFV+15r9M5uspFRIhr0w39GEqns=' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
